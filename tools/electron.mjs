@@ -1,0 +1,12 @@
+// Chạy thử ứng dụng Electron thật bằng phím thật: node tools/electron.mjs <thư mục ảnh> [đường dẫn file chạy đã đóng gói]
+import { _electron } from 'playwright-core'; import { mkdir, mkdtemp, rm } from 'node:fs/promises'; import { createRequire } from 'node:module'; import os from 'node:os'; import path from 'node:path';
+const [out = 'shots', exe] = process.argv.slice(2); await mkdir(out, { recursive: true }); const data = await mkdtemp(path.join(os.tmpdir(), 'hlx-')), errs = [];
+const a = await _electron.launch({ executablePath: exe || createRequire(import.meta.url)('electron'), args: [...(exe ? [] : ['.']), '--user-data-dir=' + data, '--mute-audio', ...(process.env.EARGS || '').split(' ').filter(Boolean)], timeout: 40000 });
+const w = await a.firstWindow(); w.on('pageerror', (e) => errs.push(e.stack)); w.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+await w.waitForFunction(() => window.app?.ready, null, { timeout: 30000 }); await w.waitForTimeout(2500); console.log('GPU:', await w.evaluate(() => { const g = app.game.r.getContext(); return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL) + ' | ' + innerWidth + 'x' + innerHeight + ' | desk=' + !!window.desk; })); await w.screenshot({ path: out + '/menu.png' });
+for (const map of (process.env.MAPS || 'hoankiem,caotoc').split(',')) {
+  await w.evaluate((map) => app.play({ mode: 'drive', map, weather: 'noon' }), map); await w.waitForTimeout(1500);
+  const C = () => w.evaluate(() => { const c = app.game.car; return { belt: c.belt, run: c.running, sel: c.sel, hb: c.handbrake }; }); if (!(await C()).belt) await w.keyboard.press('b'); if (!(await C()).run) { await w.keyboard.press('i'); await w.waitForTimeout(1500); } await w.keyboard.down('s'); await w.waitForTimeout(400); for (let i = 0; i < 4 && (await C()).sel !== 'D'; i++) { await w.keyboard.press('e'); await w.waitForTimeout(150); } if ((await C()).hb) await w.keyboard.press(' '); await w.keyboard.up('s'); await w.keyboard.down('w'); await w.waitForTimeout(6000); await w.keyboard.up('w');
+  console.log(map, JSON.stringify(await C()), JSON.stringify(await w.evaluate(() => ({ fps: Math.round(app.fps), kmh: Math.round(app.game.car.kmh), q: app.store.data.set.q, state: app.game.state })))); await w.screenshot({ path: `${out}/${map}.png` });
+}
+console.log('Lỗi:', errs.length ? errs.slice(0, 5) : 'không có'); await a.close(); await rm(data, { recursive: true, force: true }); process.exit(errs.length ? 1 : 0);

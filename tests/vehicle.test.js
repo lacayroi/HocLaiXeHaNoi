@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Vehicle, SPEC } from '../src/core/vehicle.js';
+const run = (c, t, f, env) => { for (let i = 0; i < t * 60; i++) { f?.(i / 60); c.step(1 / 60, env); } };
+const at = () => { const c = new Vehicle({ auto: true, brake: 1 }); c.select('D'); c.handbrake = false; c.brake = 0; return c; };
+test('AT tự bò khi nhả phanh, 4–12 km/h', () => { const c = at(); run(c, 12); assert.ok(c.kmh > 4 && c.kmh < 12, String(c.kmh)); });
+test('AT 0–100 trong 9–16 s và lên số', () => { const c = at(); c.throttle = 1; let t = 0; while (c.kmh < 100 && t < 40) { c.step(1 / 60, {}); t += 1 / 60; } assert.ok(t > 9 && t < 16, String(t)); assert.ok(c.gear >= 2); });
+test('phanh 50→0 khoảng 9–14 m khô, dài hơn khi mưa', () => { const d = [1, 0.65].map((grip) => { const c = at(); c.v = 50 / 3.6; c.brake = 1; run(c, 6, null, { grip }); assert.equal(c.v, 0); return c.odo; }); assert.ok(d[0] > 9 && d[0] < 14, String(d)); assert.ok(d[1] > d[0] * 1.3); });
+test('MT nhả côn đột ngột ở số 3 thì chết máy', () => { const c = new Vehicle({ auto: false, handbrake: false, clutch: 1 }); c.select(3); c.clutch = 0; run(c, 2); assert.equal(c.stalls, 1); assert.equal(c.running, false); });
+test('MT nhả côn từ từ ở số 1 thì đi được', () => { const c = new Vehicle({ auto: false, handbrake: false, clutch: 1 }); c.select(1); run(c, 5, (t) => { c.clutch = Math.max(0, 0.75 - t * 0.14); c.throttle = 0.12; }); assert.equal(c.stalls, 0); assert.ok(c.v > 1); });
+test('không đạp côn thì không vào số được', () => { const c = new Vehicle({ auto: false }); assert.ok(c.select(1)); assert.equal(c.gear, 0); });
+test('dốc 10%: nhả phanh ở N thì tụt, kéo phanh tay thì đứng', () => { const c = new Vehicle({ auto: false, handbrake: true }); run(c, 2, null, { slope: 0.1 }); assert.equal(c.v, 0); c.handbrake = false; run(c, 1, null, { slope: 0.1 }); assert.ok(c.v < -0.5); });
+test('bán kính quay vòng ≈ 5,1 m', () => { const c = at(); c.steer = 1; let mx = -1e9, mn = 1e9; run(c, 30, () => { c.v = 1.2; const w = c.wheels()[0]; mx = Math.max(mx, w[0]); mn = Math.min(mn, w[0]); }); assert.ok(Math.abs((mx - mn) / 2 - SPEC.Rqv) < 0.15, String((mx - mn) / 2)); });
