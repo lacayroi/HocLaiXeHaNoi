@@ -1,7 +1,7 @@
 {
   "name": "hoc-lai-xe-ha-noi",
   "productName": "Học Lái Xe Hà Nội",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Mô phỏng học lái xe ô tô hạng B với bối cảnh Hà Nội",
   "main": "electron/main.cjs",
   "private": true,
