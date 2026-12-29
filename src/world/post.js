@@ -1,4 +1,7 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+const GRADE = `o = mix(o, o * o * (3. - 2. * o), con); o = mix(vec3(dot(o, vec3(.299, .587, .114))), o, sat); vec2 q = vU - .5; o *= 1. - .34 * dot(q, q); o += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;`;
+/** cùng phần chỉnh màu đó cho mức đồ hoạ Cao (đặt sau OutputPass) */
+export const gradePass = (u) => new ShaderPass(new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, sat: u.sat, con: u.con }, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con; varying vec2 vU; void main(){ vec3 o = clamp(texture2D(tDiffuse, vU).rgb, 0., 1.); ${GRADE} gl_FragColor = vec4(o, 1.); }` }));
 /** Khử răng cưa hậu kỳ (kiểu FXAA) + làm nét nhẹ: rẻ hơn nhiều so với MSAA 4x trên card tích hợp.
  *  Cảnh vẽ vào ảnh trung gian đã qua ánh xạ tông và mã hoá sRGB nên màu y hệt khi vẽ thẳng ra màn hình. */
 export class Post {
@@ -26,7 +29,7 @@ export class Post {
         } else o = m + (m - (a + b + c + d) * .25) * sharp;
         o += texture2D(gl, vU).rgb * (1. - o);
         // chỉnh màu kiểu ảnh chụp: tương phản nhẹ, màu đậm hơn chút, tối góc; thêm nhiễu nửa mức màu để trời và sương không bị sọc
-        o = mix(o, o * o * (3. - 2. * o), con); o = mix(vec3(L(o)), o, sat); vec2 q = vU - .5; o *= 1. - .34 * dot(q, q); o += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
+        ${GRADE}
         gl_FragColor = vec4(o, 1.);
       }` })); m.frustumCulled = false; this.scene.add(m);
   }

@@ -9,8 +9,8 @@ export class GB {
   v(x, y, z, nx, ny, nz, u, v, c) { const m = this.m; if (m) { x *= m.k; y *= m.k; z *= m.k; this.p.push(m.x + x * m.c + z * m.s, m.y + y, m.z - x * m.s + z * m.c); this.n.push(nx * m.c + nz * m.s, ny, -nx * m.s + nz * m.c); } else { this.p.push(x, y, z); this.n.push(nx, ny, nz); } this.u.push(u, v); this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
   /** tứ giác a,b,c,d ngược chiều kim đồng hồ nhìn từ mặt trước */
   quad(a, b, c, d, color = '#fff', uv = [0, 0, 1, 1], nrm) {
-    color = col(color); let n = nrm; if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = [n[0] / l, n[1] / l, n[2] / l]; }
-    const i = this.v(...a, ...n, uv[0], uv[1], color); this.v(...b, ...n, uv[2], uv[1], color); this.v(...c, ...n, uv[2], uv[3], color); this.v(...d, ...n, uv[0], uv[3], color); this.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return this;
+    color = col(color); let x, y, z; if (nrm) { x = nrm[0]; y = nrm[1]; z = nrm[2]; } else { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; x = uy * vz - uz * vy; y = uz * vx - ux * vz; z = ux * vy - uy * vx; const l = Math.sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l; }
+    const i = this.v(a[0], a[1], a[2], x, y, z, uv[0], uv[1], color); this.v(b[0], b[1], b[2], x, y, z, uv[2], uv[1], color); this.v(c[0], c[1], c[2], x, y, z, uv[2], uv[3], color); this.v(d[0], d[1], d[2], x, y, z, uv[0], uv[3], color); this.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return this;
   }
   tri(a, b, c, color = '#fff') { return this.quad(a, b, c, c, color); }
   /** hộp có đáy tại y */
@@ -52,9 +52,17 @@ export class GB {
 const lerp = (a, b, t) => a + (b - a) * t;
 /** vật liệu ít tam giác: gộp ô lớn để bớt lệnh vẽ */
 const LIGHT = new Set(['road', 'road2', 'paint', 'walk', 'grass', 'hn', 'street', 'hsign', 'signs', 'rail', 'roof', 'facade', 'glassy']);
+/** vật liệu nhiều chi tiết nhỏ: tam giác xếp từ to tới nhỏ, ô ở xa chỉ vẽ phần đầu (mảnh nhỏ hơn một điểm ảnh thì khỏi vẽ) */
+const FINE = new Set(['wall', 'solid', 'metal', 'hsign', 'solid@']);
+function bySize(g) {
+  const ix = g.index.array, p = g.attributes.position.array, n = ix.length / 3, K = 14, b = new Uint8Array(n), cnt = new Uint32Array(K + 1); for (let t = 0; t < n; t++) { const a = ix[t * 3] * 3, c = ix[t * 3 + 1] * 3, d = ix[t * 3 + 2] * 3, ux = p[c] - p[a], uy = p[c + 1] - p[a + 1], uz = p[c + 2] - p[a + 2], vx = p[d] - p[a], vy = p[d + 1] - p[a + 1], vz = p[d + 2] - p[a + 2], s = Math.sqrt(Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)); /* cỡ ô vuông cùng diện tích */ let k = s > 0 ? Math.floor(4 - 2 * Math.log2(s)) : K - 1; k = k < 0 ? 0 : k >= K ? K - 1 : k; b[t] = k; cnt[k + 1]++; }
+  for (let k = 0; k < K; k++) cnt[k + 1] += cnt[k]; const at = cnt.slice(), o = new ix.constructor(ix.length); for (let t = 0; t < n; t++) { const q = at[b[t]]++; o[q * 3] = ix[t * 3]; o[q * 3 + 1] = ix[t * 3 + 1]; o[q * 3 + 2] = ix[t * 3 + 2]; } g.index.array.set(o); return Array.from({ length: K }, (_, k) => [2 ** ((4 - k) / 2), cnt[k + 1] * 3]); /* [cỡ lớn nhất trong nhóm, số chỉ mục tính tới hết nhóm] */
+}
+/** bỏ các mảnh nhỏ hơn `min` mét */
+export function trim(m, min) { const F = m.userData.fine; let n = 0; for (const [s, e] of F) { if (s < min) break; n = e; } m.geometry.setDrawRange(0, min > 0 ? n : Infinity); }
 /** Gom theo vật liệu + ô lưới để cắt khung nhìn */
 export class Batch {
   constructor(mats, cell = 120) { this.mats = mats; this.cell = cell; this.b = new Map(); }
   get(mat, x = 0, z = 0) { const s = mat.endsWith('@') ? 40 : mat.endsWith('~') ? 60 : mat === 'solid' || mat === 'metal' ? Math.min(70, this.cell) : LIGHT.has(mat) ? Math.max(290, this.cell) : this.cell, k = mat + '|' + Math.floor(x / s) + '|' + Math.floor(z / s); let g = this.b.get(k); if (!g) this.b.set(k, g = new GB()); g.m = null; return g; }
-  build(group, noShadow = []) { for (const [k, g] of this.b) { if (g.empty) continue; const key = k.split('|')[0], name = key.replace(/[@~]/, ''); /* '@' = đồ nhỏ, '~' = dây điện: chỉ hiện quanh người lái */ const m = new THREE.Mesh(g.pack(), this.mats[name]); if (!m.material) throw new Error('thiếu vật liệu ' + name); const flat = noShadow.includes(name) || key.endsWith('~'); m.castShadow = !flat; if (flat && !key.endsWith('~')) m.renderOrder = 5; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = k; m.geometry.computeBoundingSphere(); const lod = { solid: 300, metal: 340, rail: 260, signs: 300, paint: 420, 'solid@': 70, 'solid~': 125 }[key]; if (lod) m.userData.lod = lod; group.add(m); } this.b.clear(); } // bỏ mảng thô ngay sau khi dựng: một bản đồ phố giữ tới vài trăm MB
+  build(group, noShadow = []) { for (const [k, g] of this.b) { if (g.empty) continue; const key = k.split('|')[0], name = key.replace(/[@~]/, ''); /* '@' = đồ nhỏ, '~' = dây điện: chỉ hiện quanh người lái */ const m = new THREE.Mesh(g.pack(), this.mats[name]); if (!m.material) throw new Error('thiếu vật liệu ' + name); const flat = noShadow.includes(name) || key.endsWith('~'); m.castShadow = !flat; if (flat && !key.endsWith('~')) m.renderOrder = 5; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = k; m.geometry.computeBoundingSphere(); if (FINE.has(key)) m.userData.fine = bySize(m.geometry); const lod = { solid: 300, metal: 340, rail: 260, signs: 300, paint: 420, 'solid@': 70, 'solid~': 125 }[key]; if (lod) m.userData.lod = lod; group.add(m); } this.b.clear(); } // bỏ mảng thô ngay sau khi dựng: một bản đồ phố giữ tới vài trăm MB
 }

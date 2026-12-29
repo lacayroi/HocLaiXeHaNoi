@@ -1,6 +1,6 @@
 /* Nhà phố cổ Hà Nội: tầng trên là mặt tiền thật (ảnh giấy phép mở, nắn thẳng – tools/art/facades.py), tầng trệt là cửa hàng, thêm mái tôn, biển hiệu, tum, bồn nước, cục nóng, cờ */
 import * as THREE from 'three';
-import { rightX, rightZ, fwdX, fwdZ, rng } from '../core/util.js'; import { streetUV } from './textures.js'; import { HN } from './assets.js'; import { SHOPS } from './streetlist.js';
+import { rightX, rightZ, fwdX, fwdZ, rng } from '../core/util.js'; import { streetUV, fitFont } from './textures.js'; import { HN } from './assets.js'; import { SHOPS } from './streetlist.js';
 /** biển hiệu theo phố nghề: [chữ, kiểu cửa hàng]; '' = phố nào cũng gặp */
 const TRADE = {
   'Hàng Bạc': [['VÀNG BẠC GIA TRUYỀN', 'gold'], ['BẠC MỸ NGHỆ', 'gold'], ['KIM HOÀN PHỐ CỔ', 'gold'], ['TRANG SỨC BẠC', 'gold']],
@@ -17,7 +17,7 @@ const PAL = [['#a31d1a', '#ffe9b0'], ['#14532d', '#f4f1d8'], ['#1c3f73', '#fffff
 export function hsign() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = RH * 128; const g = c.getContext('2d'), r = rng(301); g.textAlign = 'center'; g.textBaseline = 'middle';
   ALL.forEach((s, i) => { const x = (i % CW) * 512, y = Math.floor(i / CW) * 128, [bg, fg] = PAL[(i * 5 + (i >> 3)) % PAL.length]; g.save(); g.beginPath(); g.rect(x, y, 512, 128); g.clip(); g.fillStyle = bg; g.fillRect(x, y, 512, 128); const l = g.createLinearGradient(0, y, 0, y + 128); l.addColorStop(0, 'rgba(255,255,255,.13)'); l.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = l; g.fillRect(x, y, 512, 128); if (i % 3 === 0) { g.strokeStyle = fg; g.globalAlpha = 0.7; g.lineWidth = 3; g.strokeRect(x + 9, y + 9, 494, 110); g.globalAlpha = 1; }
-    const sub = `${10 + ((i * 17) % 88)} ${s.p || ['Hàng Buồm', 'Mã Mây', 'Lương Văn Can', 'Hàng Đào', 'Tạ Hiện'][i % 5]}`; let f = 66; do g.font = `${i % 4 === 1 ? 800 : 700} ${f--}px "Be Vietnam Pro",sans-serif`; while (g.measureText(s.t).width > 440); g.fillStyle = fg; g.fillText(s.t, x + 256, y + 52); g.font = '600 24px "Be Vietnam Pro",sans-serif'; g.fillText(sub, x + 256, y + 102); for (let q = 0; q < 14; q++) { g.fillStyle = `rgba(40,32,22,${r.range(0.03, 0.14)})`; g.fillRect(x + r() * 512, y, r.range(2, 8), 128 * r.range(0.3, 1)); } g.restore(); });
+    const sub = `${10 + ((i * 17) % 88)} ${s.p || ['Hàng Buồm', 'Mã Mây', 'Lương Văn Can', 'Hàng Đào', 'Tạ Hiện'][i % 5]}`; fitFont(g, s.t, i % 4 === 1 ? 800 : 700, 66, 440); g.fillStyle = fg; g.fillText(s.t, x + 256, y + 52); g.font = '600 24px "Be Vietnam Pro",sans-serif'; g.fillText(sub, x + 256, y + 102); for (let q = 0; q < 14; q++) { g.fillStyle = `rgba(40,32,22,${r.range(0.03, 0.14)})`; g.fillRect(x + r() * 512, y, r.range(2, 8), 128 * r.range(0.3, 1)); } g.restore(); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const signUV = (i) => { const x = i % CW, y = Math.floor(i / CW), e = 0.002; return [x / CW + e, 1 - (y + 1) / RH + e, (x + 1) / CW - e, 1 - y / RH - e]; };
