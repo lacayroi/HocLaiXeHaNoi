@@ -37,12 +37,12 @@ export class Trees {
     }); this.l = {};
   }
   /** chọn cây cho một máy quay. near: trong tầm này vẽ đủ chi tiết; far: xa hơn thì bỏ; around: quanh máy quay luôn giữ để đổ bóng */
-  select(cam, { near = 38, far = 520, around = 0 } = {}) {
+  select(cam, { near = 38, far = 520, around = 0, thin = false } = {}) {
     if (!this.pools) return; cam.updateMatrixWorld(); FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const E = cam.matrixWorld.elements, X = E[12], Z = E[14], pl = FR.planes, a2 = around * around, n2 = near * near, put = (o, P, i) => { const k = o.count++; for (let q = 0, a = k * 16, b = i * 16, A = o.instanceMatrix.array; q < 16; q++) A[a + q] = P.m[b + q]; if (o.instanceColor) for (let q = 0, A = o.instanceColor.array; q < 3; q++) A[k * 3 + q] = P.c[i * 3 + q]; };
     if (around && (this.sk = (this.sk || 0) + 1) % 20 === 1) for (const P of this.pools) { const D = P.d, S = P.s; for (let i = 0; i < P.n; i++) D[i] = (S[i * 4] - X) ** 2 + (S[i * 4 + 2] - Z) ** 2; P.o.sort((a, b) => D[a] - D[b]); } /* gần vẽ trước: lá phía sau bị che thì khỏi tô */
     for (const P of this.pools) {
       const all = [...P.L, ...P.W].filter(Boolean), S = P.s, f2 = (P.bush ? far * 0.4 : far) ** 2, w2 = Math.min(far, 330) ** 2; for (const o of all) o.count = 0;
-      for (let e = 0; e < P.n; e++) { const i = P.o[e], x = S[i * 4], y = S[i * 4 + 1], z = S[i * 4 + 2], R = S[i * 4 + 3], d2 = (x - X) ** 2 + (z - Z) ** 2; if (d2 > f2) continue; if (d2 > a2) { let out = false; for (let k = 0; k < 4 && !out; k++) { const q = pl[k]; out = q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -R; } if (out) continue; } const L = d2 > n2 ? 1 : 0; put(P.L[L] || P.L[0], P, i); if (P.W[0] && d2 < w2) put(P.W[L] || P.W[0], P, i); }
+      for (let e = 0; e < P.n; e++) { const i = P.o[e], x = S[i * 4], y = S[i * 4 + 1], z = S[i * 4 + 2], R = S[i * 4 + 3], d2 = (x - X) ** 2 + (z - Z) ** 2; if (d2 > f2 || (thin && d2 > 8100 && i % 5 > 2)) continue; /* mức Mượt: ngoài 90 m chỉ giữ 3/5 số cây */ if (d2 > a2) { let out = false; for (let k = 0; k < 4 && !out; k++) { const q = pl[k]; out = q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -R; } if (out) continue; } const L = d2 > n2 ? 1 : 0; put(P.L[L] || P.L[0], P, i); if (P.W[0] && d2 < w2) put(P.W[L] || P.W[0], P, i); }
       for (const o of all) { o.visible = o.count > 0; if (o.visible) for (const A of [o.instanceMatrix, o.instanceColor]) if (A) { A.clearUpdateRanges(); A.addUpdateRange(0, o.count * A.itemSize); A.needsUpdate = true; } }
     }
   }

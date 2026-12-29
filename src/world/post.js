@@ -35,6 +35,9 @@ export class Post {
   }
   /** ban đêm quầng đèn rõ, ban ngày chỉ loé ở chỗ rất sáng; mưa mù thì tán rộng hơn */
   mood(n, night) { const g = this.u.glow.value; if (night) g.set(0.3, 1.25); else g.set(0.74, n?.rain || (n && n.far < 300) ? 0.7 : 0.9); this.u.sat.value = night ? 1.02 : 1.08; this.u.con.value = night ? 0 : 0.16; }
+  /** mức Mượt: bỏ quầng sáng nên khỏi tạo các mức thu nhỏ */
+  set plain(v) { if (v === this._plain) return; this._plain = v; const t = this.rt.texture; t.generateMipmaps = !v; t.minFilter = v ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; this.rt.dispose(); }
+  get plain() { return this._plain; }
   size(w, h) { this.rt.setSize(Math.max(8, Math.round(w)), Math.max(8, Math.round(h))); this.gt.setSize(Math.max(8, this.rt.width >> 3), Math.max(8, this.rt.height >> 3)); this.u.px.value.set(1 / this.rt.width, 1 / this.rt.height); }
-  render(scene, cam) { const r = this.r, s = r.shadowMap; r.setRenderTarget(this.rt); r.render(scene, cam); const a = s.autoUpdate; s.autoUpdate = false; r.setRenderTarget(this.gt); r.render(this.gs, this.cam); r.setRenderTarget(null); r.render(this.scene, this.cam); s.autoUpdate = a; }
+  render(scene, cam) { const r = this.r, s = r.shadowMap; r.setRenderTarget(this.rt); r.render(scene, cam); const a = s.autoUpdate; s.autoUpdate = false; r.setRenderTarget(this.gt); if (this.plain) r.clear(); else r.render(this.gs, this.cam); r.setRenderTarget(null); r.render(this.scene, this.cam); s.autoUpdate = a; }
 }

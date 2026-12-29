@@ -6,13 +6,13 @@ Game mô phỏng học lái ô tô hạng B, bối cảnh Hà Nội và các cun
 
 | Máy | Cách chạy |
 |---|---|
-| Ubuntu | `chmod +x release/HocLaiXeHaNoi-1.6.0-linux-x86_64.AppImage` rồi mở file. Không cần cài thêm gì. |
-| Windows 10/11 (64-bit) | Chạy `release/HocLaiXeHaNoi-CaiDat-1.6.0-x64.exe`, hoặc giải nén file `.zip` rồi mở `Học Lái Xe Hà Nội.exe`. File chưa ký số nên SmartScreen có thể cảnh báo: chọn *More info → Run anyway*. Bản `.zip` đã chạy thử trên Windows 10; trình cài đặt `.exe` chưa được cài thử. |
+| Ubuntu | `chmod +x release/HocLaiXeHaNoi-1.7.0-linux-x86_64.AppImage` rồi mở file. Không cần cài thêm gì. |
+| Windows 10/11 (64-bit) | Chạy `release/HocLaiXeHaNoi-CaiDat-1.7.0-x64.exe`, hoặc giải nén file `.zip` rồi mở `Học Lái Xe Hà Nội.exe`. File chưa ký số nên SmartScreen có thể cảnh báo: chọn *More info → Run anyway*. Bản `.zip` đã chạy thử trên Windows 10; trình cài đặt `.exe` chưa được cài thử. |
 | Từ mã nguồn | `npm install`, sau đó `npm start` |
 
 Thư mục `release/` không nằm trong kho mã nguồn: tự tạo bằng `npm run dist:linux` hoặc `npm run dist:win`.
 
-Nếu máy yếu, vào **Cài đặt** và giảm chất lượng đồ hoạ.
+Nếu máy yếu, vào **Cài đặt** và giảm chất lượng hình ảnh. Mức **Mượt** chạy nhanh nhất: bớt xe đỗ, cây và chi tiết ở xa; xe đang chạy và người qua đường vẫn giữ nguyên.
 
 ## Học theo thứ tự nào
 
