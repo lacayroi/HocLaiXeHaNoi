@@ -99,7 +99,7 @@ export class Game {
   /** tự hạ độ phân giải và tầm hiện chi tiết khi máy yếu để giữ mượt. Trong phố, card yếu nghẽn ở số tam giác chứ không ở số điểm ảnh nên phải hạ cả hai */
   adapt(fps, hz = 60) {
     if (this.store.data.set.adapt === false || this.state !== 'play') return; const goal = Math.min(60, hz), lo = this.scaleMax * 0.68; let s = this.scale, k = this.detail; this.hold = Math.max(0, (this.hold || 0) - 1);
-    if (fps < goal * 0.86) { const bad = fps < goal * 0.65; s = Math.max(lo, s - (bad ? 0.1 : 0.05)); k = Math.max(0.55, k - (bad ? 0.15 : 0.08)); this.hold = 12; /* vừa phải hạ thì giữ yên một lúc, tránh hình lúc nét lúc mờ */ } else if (fps > goal * 0.965 && !this.hold) { if (s < this.scaleMax) s = Math.min(this.scaleMax, s + 0.04); else k = Math.min(1, k + 0.05); } this.detail = k;
+    if (fps < goal * 0.86) { const bad = fps < goal * 0.65; s = Math.max(lo, s - (bad ? 0.1 : 0.05)); k = Math.max(0.55, k - (bad ? 0.15 : 0.08)); this.hold = 12; /* vừa phải hạ thì giữ yên một lúc, tránh hình lúc nét lúc mờ */ } else if (fps > goal * 0.965 && !this.hold) { if (s < this.scaleMax) s = Math.min(this.scaleMax, s + 0.04); else k = Math.min(1, k + 0.05); } this.detail = k; /* đã hạ hết mức mà vẫn chậm: ghi lại để màn hình chính gợi ý mức Mượt */ if (!this.lite && k <= 0.551 && s <= lo + 0.01 && fps < 48) this.heavy = (this.heavy || 0) + 1;
     if (Math.abs(s - this.scale) > 0.01) { this.scale = s; this.resize(); }
   }
 }
