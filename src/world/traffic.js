@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, rng, headingOf, angDiff, fwdX, fwdZ, rightX, rightZ } from '../core/util.js';
 import { vehicleTypes, PAINTS, SHIRTS, CARS } from './cars.js';
-import { look, FR, G, BIKES, bikeLamps, BOXAT } from './actors.js';
+import { look, FR, G, BIKES, bikeLamps, BOXAT } from './actors.js'; import { Decals } from './decals.js';
 export { Signal } from './traffic-signal.js';
 /** Tim làn dạng đường gấp khúc lấy mẫu đều – nền tảng chung cho mọi bản đồ */
 export class LanePath {
@@ -15,12 +15,12 @@ export class LanePath {
   /** hình chiếu gần nhất lên làn */
   project(x, z) { let b = 1e9, s = 0; for (let i = 0; i <= this.n; i++) { const d = (this.P[i * 4] - x) ** 2 + (this.P[i * 4 + 2] - z) ** 2; if (d < b) { b = d; s = i * this.st; } } return { s, d: Math.sqrt(b) }; }
 }
-const o1 = {}, D = new THREE.Object3D(), Q = new THREE.Color(), M = new THREE.Matrix4(), W1 = new THREE.Color('#fff');
+const o1 = {}, D = new THREE.Object3D(), Q = new THREE.Color(), M = new THREE.Matrix4(), W1 = new THREE.Color('#fff'), TURN = new THREE.Matrix4().makeRotationY(Math.PI);
 export class Traffic {
   constructor(map, { cars = 30, bikes = 40, seed = 5, mix, recycle = 0 } = {}) {
     this.map = map; this.r = rng(seed); this.v = []; this.recycle = recycle; const T = vehicleTypes(), M = mix || { sedan: 4, hatch: 3, suv: 3, taxi: 2, bus: 0.6, truck: 0.8 }; const bag = Object.entries(M).flatMap(([k, n]) => Array(Math.round(n * 10)).fill(k)), bb = ['wave', 'wave', 'wave', 'scooter', 'scooter', 'scooter', 'scooter', 'scooter', 'ship', 'ship', 'duo', 'duo', 'duo', 'cyc'];
     const cp = map.paths.filter((p) => p.cars && p.len > 12), bp = map.paths.filter((p) => p.bikes && p.len > 12); for (let i = 0; i < cars && cp.length; i++) this.spawn(bag[Math.floor(this.r() * bag.length)], cp); for (let i = 0; i < bikes && bp.length; i++) this.spawn(this.r.pick(bb), bp);
-    this.mesh = new THREE.Group(); this.maxL = 900; this.lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 12, 8).scale(0.24, 0.1, 0.07), new THREE.MeshBasicMaterial({ toneMapped: false }), this.maxL); this.lamps.frustumCulled = false; this.lamps.setColorAt(0, Q.set('#fff')); this.mesh.add(this.lamps); map.group.add(this.mesh); this.t = 0;
+    this.mesh = new THREE.Group(); this.maxL = 900; this.lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 12, 8).scale(0.24, 0.1, 0.07), new THREE.MeshBasicMaterial({ toneMapped: false }), this.maxL); this.lamps.frustumCulled = false; this.lamps.setColorAt(0, Q.set('#fff')); this.mesh.add(this.lamps); this.dec = new Decals(this.mesh); map.group.add(this.mesh); this.t = 0;
   }
   make(type, o) { let t = vehicleTypes()[type]; const r = this.r, mk = t.models && (o.mk ?? r.pick(t.models)); if (mk) t = { ...t, ...CARS[mk] }; return { type, L: t.L, W: t.W, H: t.H, bike: !!t.S, color: r.pick(PAINTS[type]), shirt: r.pick(SHIRTS), v: 0, lat: 0, latT: 0, s: 0, f: r.range(0.75, 1.0), sig: 0, brk: false, wait: 0, ign: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0, ph: r() * 9, ...o, ...(t.S ? this.rider(type, o) : mk ? { mk } : null) }; }
   /** chọn mẫu xe máy, người lái, người ngồi sau, thùng hàng */
@@ -65,13 +65,14 @@ export class Traffic {
   render(night, cam, wet) {
     const A = this.map.actors, dtr = Math.min(0.1, Math.max(1e-3, this.t - (this.tr ?? this.t - 0.016))); this.tr = this.t; A.begin(cam, wet, this.t);
     const far = (this.map.kind === 'road' ? 650 : 260) ** 2, cx = cam?.position.x, cz = cam?.position.z;
-    let L = 0; const blink = this.t % 0.7 < 0.38; const lamp = (v, i, col, sz = 1) => { if (L >= this.maxL) return; const q = (v.lamps || vehicleTypes()[v.type].lamps)[i]; D.position.set(...q); D.rotation.set(0, 0, 0); D.scale.setScalar(v.bike ? 0.6 : sz); D.updateMatrix(); D.scale.setScalar(1); D.matrix.premultiply(v._m); this.lamps.setMatrixAt(L, D.matrix); this.lamps.setColorAt(L++, Q.set(col)); };
+    let L = 0; const dec = this.dec; dec.begin(); const blink = this.t % 0.7 < 0.38; const lamp = (v, i, col, sz = 1) => { if (L >= this.maxL) return; const q = (v.lamps || vehicleTypes()[v.type].lamps)[i]; D.position.set(...q); D.rotation.set(0, 0, 0); D.scale.setScalar(v.bike ? 0.6 : sz); D.updateMatrix(); D.scale.setScalar(1); D.matrix.premultiply(v._m); this.lamps.setMatrixAt(L, D.matrix); this.lamps.setColorAt(L++, Q.set(col)); };
     for (const v of this.v) { if (v.hidden || (cam && (v.x - cx) ** 2 + (v.z - cz) ** 2 > far)) continue; const t = vehicleTypes()[v.type]; let lod = 0; if (v.bike || t.model) { lod = A.lod(v.x, v.y, v.z, Math.sqrt(far)); if (lod < 0) continue; } if (v.bike) { const om = angDiff(v.h, v._h ?? v.h) / dtr; v._h = v.h; v.ln = lerp(v.ln || 0, clamp((om * v.v) / 9.8, -0.4, 0.4), Math.min(1, dtr * 5)); }
       D.position.set(v.x, v.y, v.z); D.rotation.set(v.pitch, v.h, (v.fall || 0) + (v.ln || 0), 'YXZ'); D.updateMatrix(); (v._m ||= new THREE.Matrix4()).copy(D.matrix);
+      { const d2 = cam ? (v.x - cx) ** 2 + (v.z - cz) ** 2 : 0; if (d2 < (v.bike ? 2500 : 14400) && !v.fall) dec.under(D.matrix, v.W, v.L); if (night && d2 < 25600 && !v.fall) { if (v.type !== 'cyc') dec.light(D.matrix, -v.L / 2 - (v.bike ? 3.6 : 6.2), v.bike ? 2.6 : 5.2, v.bike ? 7.5 : 13, '#ffe2b0', (v.high ? 1 : 0.55) * (v.bike ? 0.7 : 1)); if (!v.bike) { D.matrix.multiply(TURN); dec.light(D.matrix, -v.L / 2 - 1.1, 2.6, 3, '#ff2414', v.brk ? 0.5 : 0.16); } } }
       if (v.bike) this.drawBike(A, v, lod, dtr, wet); else if (t.model) { A.big(v.mk || t.model, lod, v._m, (v.col ||= new THREE.Color(v.color)), v.mk && this.carLight(v, night, blink)); if (t.sign) { M.makeTranslation(0, v.H - 0.03, v.mk === 'ek' ? -0.25 : 0.1).premultiply(v._m); A.bike('taxi', 0, M, W1); } }
       if (v.type === 'ambu' && v.siren) { const f = Math.floor(this.t * 7) % 4; v.lamps ||= [...t.lamps, [-0.5, 2.72, -1.1], [0.5, 2.72, -1.1], [-0.5, 2.8, 2.1], [0.5, 2.8, 2.1]]; for (let q = 0; q < 4; q++) if ((q + f) % 2) lamp(v, 4 + q, q % 2 ? '#ff2a20' : '#3a6bff', 2.6); }
       if (v.mk) continue; const l = v.sig < 0 && blink, r = v.sig > 0 && blink, hz = v.hazard && blink; if (v.brk || night) { lamp(v, 0, v.brk ? '#ff1c10' : '#7a0d08'); lamp(v, 1, v.brk ? '#ff1c10' : '#7a0d08'); } if (l || hz) { lamp(v, 0, '#ffa51e'); lamp(v, 2, '#ffa51e'); } if (r || hz) { lamp(v, 1, '#ffa51e'); lamp(v, 3, '#ffa51e'); } if (night && !l && !r) { lamp(v, 2, v.high ? '#ffffff' : '#fff6dc', v.high ? 2.4 : 1); lamp(v, 3, v.high ? '#ffffff' : '#fff6dc', v.high ? 2.4 : 1); } if (v.rev && !v.brk) { lamp(v, 0, '#f4f7ff'); lamp(v, 1, '#f4f7ff'); } }
-    this.lamps.count = L; this.lamps.instanceMatrix.needsUpdate = true; this.lamps.instanceColor.needsUpdate = true;
+    if (this.me) dec.under(this.me, 1.8, 4.6); dec.end(); this.lamps.count = L; this.lamps.instanceMatrix.needsUpdate = true; this.lamps.instanceColor.needsUpdate = true;
   }
   carLight(v, night, blink) { const o = (this.cl ||= [0, 0, 0, 0]), hz = v.hazard && blink; o[0] = v.brk ? 1 : v.rev ? -1 : night ? 0.35 : 0; o[1] = (v.sig < 0 && blink) || hz ? 1 : 0; o[2] = (v.sig > 0 && blink) || hz ? 1 : 0; o[3] = night ? (v.high ? 4 : 1.1) : 0; return o; }
   drawBike(A, v, lod, dt, wet) {
