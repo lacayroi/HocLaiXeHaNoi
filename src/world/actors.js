@@ -20,6 +20,23 @@ function carLamps(m, mask, k, aR = false) {
     if (P) { uProj(s, P); vsProj(s, aR); }
     s.fragmentShader = (P ? carGLSL(k) : '') + 'uniform sampler2D uMask; varying vec4 vL; varying vec3 vO;\nfloat zone(vec4 z){ vec2 q = vec2(abs(vO.x), vO.y); return step(z.x, q.x) * step(q.x, z.y) * step(z.z, q.y) * step(q.y, z.w); }\n' + s.fragmentShader.replace('#include <color_fragment>', `float pk = texture2D(uMask, vMapUv).r; float zr = step(${k === 'ek' ? 1.5 : 1.2}, vO.z) * zone(${v4(R)}), zf = step(vO.z, -1.2) * zone(${v4(F)}) * (1. - pk); ${k === 'ek' ? 'pk *= 1. - zr; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .012, .012), zr);' : 'zr *= 1. - pk;'} diffuseColor.rgb *= 1. - .9 * zr * step(.5, max(abs(vL.x), vO.x < 0. ? vL.y : vL.z)); float gl = step(diffuseColor.b, .03) * step(diffuseColor.r * 1.3, diffuseColor.b) * (1. - pk); diffuseColor.rgb *= mix(vec3(1.), vColor.rgb * 1.3, pk); ${P ? (k === 'ek' ? 'pk = 1.; ' : '') + mixProj : ''}${k === 'altima' ? ` { float az = vR.z < 0. ? -1.3843 : 1.2985, ad = distance(vR.yz, vec2(.3328, az)), ax = abs(vR.x); float lin = step(ad, .47) * step(vR.y, .82) * max(step(.342, ad) * step(ax, .775), step(.31, ad) * step(ad, .342) * step(ax, .83)); diffuseColor.rgb *= 1. - .95 * lin; pk *= 1. - lin; }` : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.5, .13, pk), .04, gl);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(.12, .5, gl);').replace('#include <emissivemap_fragment>', 'float tn = vO.x < 0. ? vL.y : vL.z; vec3 am = vec3(1.7, .42, 0.); totalEmissiveRadiance += zr * (tn > .5 ? am : vL.x < 0. ? vec3(1.6) : vec3(1.05, .004, .002) * vL.x) + zf * (tn > .5 ? am : vec3(2.2, 2.1, 1.8) * vL.w);');
+    // Kính hậu của sedan có lớp phản xạ bầu trời và các sợi sấy.
+    // Dùng vị trí gốc trước khi kéo lưới theo chiều dài xe tập lái.
+    if (k === 'altima' && P) {
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+        #ifdef USE_ENVMAP
+          float pane = smoothstep(1.065, 1.09, vR.z) * (1. - smoothstep(1.695, 1.737, vR.z))
+                     * smoothstep(1.045, 1.072, vR.y) * (1. - smoothstep(.51, .59, abs(vR.x)))
+                     * (1. - smoothstep(.025, .105, diffuseColor.g));
+          if (pane > .001) {
+            vec3 env = getIBLRadiance(geometryViewDir, geometryNormal, .095);
+            float frost = 1. - smoothstep(.02, .18, abs(fract(vR.z * 14.) - .5));
+            vec3 glass = env * vec3(.17, .21, .24) + vec3(.003, .007, .009);
+            outgoingLight = mix(outgoingLight, glass * (1. - .33 * frost), pane);
+          }
+        #endif
+        #include <opaque_fragment>`);
+    }
   }; m.customProgramCacheKey = () => 'car' + k + !!P + aR; return m;
 }
 export const G = { hair: 2, helmet: 4, nonla: 8, mask: 16, bag: 32, sleeve: 64, poncho: 128, long: 256 };

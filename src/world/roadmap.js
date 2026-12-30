@@ -12,7 +12,7 @@ export class RoadMap {
     for (let i = 0; i < n; i++) { const a = (i - 1 + n) % n, b = (i + 1) % n; this.H[i] = headingOf(this.X[b] - this.X[a], this.Z[b] - this.Z[a]); } this.H[n] = this.H[0]; for (let i = 0; i < n; i++) this.K[i] = angDiff(this.H[(i + 3) % n], this.H[(i - 3 + n) % n]) / (6 * this.st); this.K[n] = this.K[0];
     this.half = c.median / 2 + c.lanes * c.laneW * (c.oneWay ? 0.5 : 1); this.edge = this.half + c.shoulder; this.cell = 40; this.hash = new Map(); for (let i = 0; i < n; i++) { const k = Math.floor(this.X[i] / 40) + '|' + Math.floor(this.Z[i] / 40); (this.hash.get(k) || this.hash.set(k, []).get(k)).push(i); }
     this.bridge = new Uint8Array(n + 1); if (c.bridges) for (let i = 0; i < n; i++) if (this.Y[i] - c.terrain(this.X[i], this.Z[i]) > 6.5) this.bridge[i] = 1; this.bridge[n] = this.bridge[0];
-    this.floods = []; this.b = new Batch(materials(), 220); this.flora = new Flora(); this.trees = new Trees(); this.tufts = new Tufts(); this.lampPts = []; this.surface(); this.ground3d(); this.lanes(); c.scenery?.(this); this.signsAuto(); this.b.build(this.group, ['road', 'road2', 'paint', 'terra', 'grass', 'rice', 'glow']); this.trees.build(this.group, this.colliders); this.tufts.build(this.group); this.flora.build(this.group, this.colliders); this.floodMesh(); if (this.lampPts.length) { this.glow = lampGlow(this.group, this.lampPts); this.glow.visible = false; }
+    this.floods = []; this.b = new Batch(materials(), 220); this.flora = new Flora(); this.trees = new Trees(); this.tufts = new Tufts(); this.lampPts = []; this.surface(); this.ground3d(); this.lanes(); c.scenery?.(this); if (c.pass || c.id === 'deo') this.verge(); this.signsAuto(); this.b.build(this.group, ['road', 'road2', 'paint', 'terra', 'grass', 'rice', 'glow']); this.trees.build(this.group, this.colliders); this.tufts.build(this.group); this.flora.build(this.group, this.colliders); this.floodMesh(); if (this.lampPts.length) { this.glow = lampGlow(this.group, this.lampPts); this.glow.visible = false; }
     const s0 = c.start ?? 30, o = this.pos(s0, c.oneWay ? 0 : c.median / 2 + c.laneW * (c.lanes - 0.5)); this.spawn = { x: o.x, z: o.z, h: o.h, s: s0 };
   }
   idx(s) { return (((Math.round(s / this.st) % this.n) + this.n) % this.n); }
@@ -28,6 +28,22 @@ export class RoadMap {
   get rightEdge() { return this.edge; }
   strip(mat, d0, d1, y0, y1, color, f, step = 1) { for (let i = 0; i < this.n; i += step) { if (f && !f(i)) continue; const j = Math.min(i + step, this.n), a = this.pt(i, d0, y0), b = this.pt(i, d1, y1), c = this.pt(j, d1, y1), d = this.pt(j, d0, y0); const s0 = i * this.st, s1 = j * this.st; this.b.get(mat, this.X[i], this.Z[i]).quad(a, b, c, d, color, [0, 0, 1, 1]); const g = this.b.get(mat, this.X[i], this.Z[i]), u = g.u, L = u.length; u[L - 8] = d0; u[L - 7] = s0; u[L - 6] = d1; u[L - 5] = s0; u[L - 4] = d1; u[L - 3] = s1; u[L - 2] = d0; u[L - 1] = s1; } }
   pt(i, d, y = 0) { const h = this.H[i % this.n]; return [this.X[i] + rightX(h) * d, this.Y[i] + y, this.Z[i] + rightZ(h) * d]; }
+  // Cụm cỏ trên lề đèo. Dùng hạt ngẫu nhiên riêng để giữ nguyên giao thông.
+  verge() {
+    const random = rng(941);
+    for (let i = 0; i < this.n; i++) {
+      if (this.bridge[i]) continue;
+      for (const side of [-1, 1]) {
+        if (random() < .34) continue;
+        const offset = random.range(.46, 1.85);
+        for (let j = 0; j < 5; j++) {
+          const s = (i + random()) * this.st;
+          const p = this.side(s, side * (this.edge + offset + random.range(-.25, .3)));
+          if (this.free(p.x, p.z, .18)) this.tufts.add(0, p.x, p.y - .055, p.z, random.range(.33, .86));
+        }
+      }
+    }
+  }
   surface() {
     const c = this.c, e = this.edge, W = '#f2f2ec', Y = '#f0b92a'; this.strip(c.old ? oldRoad() : 'road', -e, e, 0, 0, c.tint || '#ffffff'); if (c.ground) materials().terra = this.tmat = terrainMat(c.ground); for (const s of [-1, 1]) this.strip(c.ground ? 'terra' : 'grass', s < 0 ? -e - 1.6 : e, s < 0 ? -e : e + 1.6, s < 0 ? -0.5 : 0, s < 0 ? 0 : -0.5, c.ground ? '#cfc4ae' : '#b9ad96', (i) => !this.bridge[i]);
     if (c.race) { for (const s of [-1, 1]) for (let i = 0; i < this.n; i++) { const a = s * (this.half - 0.1), b = s * (this.half + 1.1), [p, q] = s < 0 ? [b, a] : [a, b]; if (Math.abs(this.K[i]) > 0.004) this.b.get('paint', this.X[i], this.Z[i]).quad(this.pt(i, p, 0.03), this.pt(i, q, 0.03), this.pt(i + 1, q, 0.03), this.pt(i + 1, p, 0.03), i % 2 ? '#d42a26' : W); else this.b.get('paint', this.X[i], this.Z[i]).quad(this.pt(i, s * (this.half - 0.15) - 0.09, 0.01), this.pt(i, s * (this.half - 0.15) + 0.09, 0.01), this.pt(i + 1, s * (this.half - 0.15) + 0.09, 0.01), this.pt(i + 1, s * (this.half - 0.15) - 0.09, 0.01), W); } return; }

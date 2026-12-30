@@ -16,17 +16,21 @@ export class Trees {
     const w = new GB(), tip = Math.min(...T.c.map((q) => q[1])), fork = Math.max(1.9, tip * 0.85), r0 = 0.3, wob = (y) => [Math.sin(y * 0.9 + 1) * 0.09 - 0.07, Math.cos(y * 0.8) * 0.07 - 0.07]; const P = (y) => { const [a, b] = wob(y); return [a, y, b]; }; const base = new THREE.Color(tint), shade = (k) => [base.r * k, base.g * k, base.b * k];
     if (lo) { w.cyl([0, -0.25, 0], P(0.5), r0 * 1.7, r0 * 1.1, shade(0.72), 6, false); w.cyl(P(0.5), P(fork + 0.05), r0 * 1.1, r0 * 0.8, shade(0.88), 6, false); } else w.cyl([0, -0.25, 0], P(0.35), r0 * 1.75, r0 * 1.12, shade(0.7), 11, false); for (let k = 0; k < 4 && !lo; k++) w.cyl(P(0.35 + (fork - 0.35) * k / 4 - 0.05), P(0.35 + (fork - 0.35) * (k + 1) / 4 + 0.05), r0 * (1.12 - k * 0.07), r0 * (1.05 - k * 0.07), shade(0.8 + k * 0.05), 11, false);
     const M = 6, limb = Array.from({ length: M }, () => []); for (const q of T.c) limb[Math.floor(((Math.atan2(q[2], q[0]) + Math.PI) / 6.2832) * M) % M].push(q); const top = P(fork);
-    for (const L of limb) { if (!L.length) continue; const m = [0, 0, 0]; for (const q of L) for (let a = 0; a < 3; a++) m[a] += q[a] / L.length; const e = [m[0] * 0.8, fork + (m[1] - fork) * 0.72, m[2] * 0.8], mid = [top[0] + (e[0] - top[0]) * 0.42, top[1] + (e[1] - top[1]) * 0.58, top[2] + (e[2] - top[2]) * 0.42]; w.cyl([top[0], top[1] - 0.12, top[2]], mid, r0 * 0.6, r0 * 0.42, shade(0.95), lo ? 4 : 7, false); w.cyl(mid, e, r0 * 0.42, r0 * 0.24, shade(1), lo ? 3 : 6, false); if (!lo) for (const q of L) { if (q[4] < 0.42) continue; const from = q[1] > m[1] || Math.hypot(q[0], q[2]) > Math.hypot(e[0], e[2]) ? e : mid, k = [(from[0] + q[0]) / 2, (from[1] + q[1]) / 2 + 0.15, (from[2] + q[2]) / 2]; w.cyl(from, q, r0 * 0.17, r0 * 0.05, shade(1), 4, false); void k; } }
+    for (const L of limb) { if (!L.length) continue; const m = [0, 0, 0]; for (const q of L) for (let a = 0; a < 3; a++) m[a] += q[a] / L.length; const e = [m[0] * 0.8, fork + (m[1] - fork) * 0.72, m[2] * 0.8], mid = [top[0] + (e[0] - top[0]) * 0.42, top[1] + (e[1] - top[1]) * 0.58, top[2] + (e[2] - top[2]) * 0.42]; w.cyl([top[0], top[1] - 0.12, top[2]], mid, r0 * 0.6, r0 * 0.42, shade(0.95), lo ? 4 : 7, false); w.cyl(mid, e, r0 * 0.42, r0 * 0.24, shade(1), lo ? 3 : 6, false); if (!lo) for (const q of L) { if (q[4] < .42 && Math.hypot(q[0], q[2]) < R * .6) continue; const from = q[1] > m[1] || Math.hypot(q[0], q[2]) > Math.hypot(e[0], e[2]) ? e : mid, k = [(from[0] + q[0]) / 2, (from[1] + q[1]) / 2 + 0.15, (from[2] + q[2]) / 2]; w.cyl(from, q, r0 * 0.17, r0 * 0.05, shade(1), 4, false); void k; } }
     const l = g.geo(), t = w.geo(); { const u = t.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, t.attributes.position.getY(i) * 0.6); } t.userData.keep = l.userData.keep = true; return (c[id] = [l, t]);
   }
-  static willow() { const g = new GB(), r = rng(79); for (let i = 0; i < 46; i++) { const a = i * 2.39996, q = Math.sqrt(r()), R = 2.7 * q, x = Math.cos(a) * R, z = Math.sin(a) * R, top = 7.3 - R * R * 0.16, len = r.range(2.2, 3.4), yaw = a + r.range(-0.5, 0.5), s = r.range(0.75, 1.1), ux = Math.cos(yaw) * s, uz = -Math.sin(yaw) * s, cell = i % 4, cu = (cell % 2) / 2 + 0.01, cv = cell < 2 ? 0.51 : 0.01, nl = Math.hypot(x, 2.4, z), sh = 0.68 + 0.3 * q; g.quad([x * 1.12 - ux, top - len, z * 1.12 - uz], [x * 1.12 + ux, top - len, z * 1.12 + uz], [x + ux, top, z + uz], [x - ux, top, z - uz], [sh, sh, sh * 0.9], [cu, cv, cu + 0.48, cv + 0.48], [x / nl, 2.4 / nl, z / nl]); } return g.geo(); }
+  static willow(branches) { const g = new GB(), r = rng(79); for (let i = 0; i < 46; i++) { const a = i * 2.39996, q = Math.sqrt(r()), R = 2.7 * q, x = Math.cos(a) * R, z = Math.sin(a) * R, top = 7.3 - R * R * 0.16, len = r.range(2.2, 3.4), yaw = a + r.range(-0.5, 0.5), s = r.range(0.75, 1.1), ux = Math.cos(yaw) * s, uz = -Math.sin(yaw) * s, cell = i % 4, cu = (cell % 2) / 2 + 0.01, cv = cell < 2 ? 0.51 : 0.01, nl = Math.hypot(x, 2.4, z), sh = 0.68 + 0.3 * q;
+      const angle = Math.round(a / (2 * Math.PI) * 5) * (2 * Math.PI / 5);
+      branches.cyl([Math.cos(angle) * 1.36, 6.1, Math.sin(angle) * 1.36], [x, top - .4, z], .039, .012, '#605849', 4, false);
+      g.quad([x * 1.12 - ux, top - len, z * 1.12 - uz], [x * 1.12 + ux, top - len, z * 1.12 + uz], [x + ux, top, z + uz], [x - ux, top, z - uz], [sh, sh, sh * 0.9], [cu, cv, cu + 0.48, cv + 0.48], [x / nl, 2.4 / nl, z / nl]); } return g.geo(); }
   static shrub() { const g = new GB(); for (let k = 0; k < 4; k++) { const a = k * 0.8 + 0.2, s = 0.95, u = [Math.cos(a) * s, Math.sin(a) * s], o = k * 0.12 - 0.18, x = Math.cos(a + 1.57) * o, z = Math.sin(a + 1.57) * o, cu = (k % 2) / 2, cv = k < 2 ? 0.5 : 0; g.quad([x - u[0], -0.08, z - u[1]], [x + u[0], -0.08, z + u[1]], [x + u[0], 1.45, z + u[1]], [x - u[0], 1.45, z - u[1]], '#fff', [cu, cv, cu + 0.5, cv + 0.5], [0, 1, 0]); } return g.geo(); }
   static palm() { const g = new GB(); for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283, up = i % 2 ? 0.5 : 0.05, c = Math.cos(a), s = Math.sin(a), w = 0.45; const p = (d, y, o) => [c * d - s * o, 7 + y, s * d + c * o]; const n = [c * 0.4, 0.9, s * 0.4]; g.quad(p(0.1, 0, -w), p(0.1, 0, w), p(1.5, up, w), p(1.5, up, -w), '#fff', [0, 0, 1, 0.5], n); g.quad(p(1.5, up, -w), p(1.5, up, w), p(2.7, up - 1.0, w), p(2.7, up - 1.0, -w), '#ddd', [0, 0.5, 1, 1], n); } return g.geo(); }
   build(group, colliders) {
     const M = materials(), d = new THREE.Object3D(), r = rng(9), pools = {}; for (const [k, arr] of Object.entries(this.l)) {
-      const palm = k === 'palm', bush = k === 'bush', kind = palm || bush ? k : +k; const tr = new GB(); if (palm) tr.cyl([0, 0, 0], [0.15, 7, 0], 0.17, 0.11, '#9c8b74', 10, false); else if (kind === 3) { const b = '#6c6054'; tr.cyl([0, 0, 0], [0.12, 4.4, 0], 0.27, 0.17, b, 9, false); tr.cyl([0, -0.1, 0], [0, 0.5, 0], 0.4, 0.27, b, 9, false); for (let i = 0; i < 5; i++) { const a = i * 1.3; tr.cyl([0.1, 4.1, 0], [Math.cos(a) * 1.7, 6.6, Math.sin(a) * 1.7], 0.13, 0.04, b, 6, false); } }
+      const palm = k === 'palm', bush = k === 'bush', kind = palm || bush ? k : +k; const tr = new GB(); if (palm) tr.cyl([0, 0, 0], [0.15, 7, 0], 0.17, 0.11, '#9c8b74', 10, false); else if (kind === 3) { const b = '#6c6054'; tr.cyl([0, 0, 0], [0.12, 4.4, 0], 0.27, 0.17, b, 9, false); tr.cyl([0, -0.1, 0], [0, 0.5, 0], 0.4, 0.27, b, 9, false); for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4; tr.cyl([0.1, 4.1, 0], [Math.cos(a) * 1.7, 6.6, Math.sin(a) * 1.7], 0.13, 0.04, b, 6, false); } }
+      const willow = kind === 3 ? Trees.willow(tr) : null;
       const tg = tr.empty ? null : tr.geo(), sp = (n, m = n) => { const [l, t] = Trees.real(n), [l2, t2] = Trees.real(n, undefined, true); return [n + m, M.leaf[m], l, l2, t, t2]; };
-      const variants = palm ? [['palm', M.palm, Trees.palm(), null, tg]] : bush ? [['bush', M.bush, Trees.shrub()]] : kind === 3 ? [['willow', M.leaf.small, Trees.willow(), null, tg]] : kind === 2 ? [sp('jac', 'red')] : kind === 1 ? [sp('small'), sp('small'), sp('jac')] : [sp('jac'), sp('small'), sp('jac')];
+      const variants = palm ? [['palm', M.palm, Trees.palm(), null, tg]] : bush ? [['bush', M.bush, Trees.shrub()]] : kind === 3 ? [['willow', M.leaf.small, willow, null, tg]] : kind === 2 ? [sp('jac', 'red')] : kind === 1 ? [sp('small'), sp('small'), sp('jac')] : [sp('jac'), sp('small'), sp('jac')];
       arr.forEach((t, i) => { const V = variants[i % variants.length], P = (pools[V[0]] ||= { V, bush, m: [], c: [], s: [] }); d.position.set(t[0], t[1], t[2]); d.rotation.y = t[4]; d.scale.set(t[3], t[3] * r.range(0.9, 1.12), t[3]); d.updateMatrix(); P.m.push(...d.matrix.elements); const q = r.range(0.72, 1.08); P.c.push(q * r.range(0.92, 1.1), q, q * 0.92); P.s.push(t[0], t[1] + (bush ? 0.6 : 4.5) * t[3], t[2], (bush ? 1.2 : 6.2) * t[3]); });
       if (!bush) for (const t of arr) colliders?.add({ x: t[0], z: t[2], r: 0.3 * t[3], y: t[1], kind: 'cây' });
     }
@@ -54,9 +58,66 @@ export function sign(b, id, x, y, z, h, { s = 0.75, post = 2.3, pole = true } = 
 export function board(group, lines, x, y, z, h, w, hh, opt = {}) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshStandardMaterial({ map: textTex(lines, { w: w < 1 ? 512 : 1024, h: Math.round(((w < 1 ? 512 : 1024) * hh) / w), ...opt }), roughness: 0.5 })); m.material.emissiveMap = m.material.map; m.material.emissive.set(0xffffff); m.material.emissiveIntensity = 0.12; m.material.userData.own = true; m.position.set(x, y, z); m.rotation.y = h; if (w < 3) { m.userData.lod = 50 + w * 40; m.userData.at = [x, z]; } group.add(m); return m; }
 export function lampPost(b, x, y, z, h, H = 8.5, arm = 2.2) { const g = b.get('metal', x, z), fx = fwdX(h), fz = fwdZ(h); g.cyl([x, y, z], [x, y + H, z], 0.1, 0.06, '#6f7a7c', 7, false); g.cyl([x, y + H, z], [x + fx * arm, y + H + 0.45, z + fz * arm], 0.05, 0.04, '#6f7a7c', 6, false); g.box(x + fx * (arm + 0.2), y + H + 0.38, z + fz * (arm + 0.2), 0.24, 0.1, 0.6, '#8a9496', { ry: h, bottom: true }); return [x + fx * (arm + 0.2), y + H + 0.36, z + fz * (arm + 0.2)]; }
 /** quầng sáng đèn đường ban đêm: đĩa cộng sáng trên mặt đường + chụp đèn */
-export function lampGlow(group, pts) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,190,115,.6)'); r.addColorStop(0.45, 'rgba(255,170,90,.28)'); r.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const mk = (geo, op) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: op, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), Math.max(1, pts.length)); m.count = pts.length; m.frustumCulled = false; return m; }; const a = mk(new THREE.PlaneGeometry(24, 24).rotateX(-Math.PI / 2), 1), b = mk(new THREE.SphereGeometry(0.5, 8, 6), 1), d = new THREE.Object3D(); a.material.userData.own = b.material.userData.own = true; b.material.map = null; b.material.color.set('#ffd79a'); pts.forEach((p, i) => { d.position.set(p[0], (p[3] ?? 0) + 0.19, p[2]); d.scale.setScalar(1); d.updateMatrix(); a.setMatrixAt(i, d.matrix); d.position.set(p[0], p[1], p[2]); d.scale.set(0.45, 0.15, 0.6); d.updateMatrix(); b.setMatrixAt(i, d.matrix); }); const G = new THREE.Group(); G.add(a, b); group.add(G); return G; }
+export function lampGlow(group, pts) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,190,115,.6)'); r.addColorStop(0.45, 'rgba(255,170,90,.28)'); r.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const mk = (geo, op) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: op, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), Math.max(1, pts.length)); m.count = pts.length; m.frustumCulled = false; return m; }; const a = mk(new THREE.PlaneGeometry(24, 24).rotateX(-Math.PI / 2), 1), b = mk(new THREE.SphereGeometry(0.5, 8, 6), 1), d = new THREE.Object3D(); a.material.userData.own = b.material.userData.own = true; b.material.map = null; b.material.color.set('#ffd79a'); pts.forEach((p, i) => { d.position.set(p[0], (p[3] ?? 0) + 0.19, p[2]); d.scale.setScalar(1); d.updateMatrix(); a.setMatrixAt(i, d.matrix); d.position.set(p[0], p[1], p[2]); d.scale.set(0.45, 0.15, 0.6); d.updateMatrix(); b.setMatrixAt(i, d.matrix); }); // Vệt tán xạ hướng theo camera, bị che bởi tán cây và nhà.
+  const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+    vertexShader: `
+      varying vec2 radial;
+      varying float strength;
+      void main() {
+        vec4 center = modelViewMatrix * instanceMatrix[3];
+        strength = 1. - smoothstep(65., 220., -center.z);
+        radial = uv * 2. - 1.;
+        center.xy += radial * 1.95;
+        center.z += .18;
+        gl_Position = projectionMatrix * center;
+      }`,
+    fragmentShader: `
+      varying vec2 radial;
+      varying float strength;
+      void main() {
+        float r2 = dot(radial, radial);
+        float glow = .34 * exp(-r2 * 44.) + .14 * exp(-r2 * 4.8);
+        gl_FragColor = vec4(1., .78, .46, strength * glow);
+        #include <colorspace_fragment>
+      }`,
+  }), Math.max(1, pts.length));
+  halo.count = pts.length;
+  halo.material.userData.own = true;
+  halo.frustumCulled = false;
+  halo.instanceMatrix.copy(b.instanceMatrix);
+  const G = new THREE.Group(); G.add(a, b, halo); group.add(G); return G;
+}
 /** cột điện + búi dây đặc trưng Hà Nội */
 export function wirePole(b, x, y, z, h) { const g = b.get('wall', x, z); g.cyl([x, y, z], [x, y + 8.6, z], 0.17, 0.12, '#b9b4aa', 7, false); const s = b.get('solid', x, z); for (const [q, w] of [[7.9, 1.5], [6.9, 1.1]]) s.box(x, y + q, z, w, 0.08, 0.08, '#4a4a48', { ry: h, bottom: true }); s.box(x + rightX(h) * 0.25, y + 4.9, z + rightZ(h) * 0.25, 0.42, 0.6, 0.3, '#8c9294', { ry: h, bottom: true }); const coil = b.get('solid@', x, z); for (let k = 0; k < 4; k++) { const t = h + k * 0.5 - 0.7, q = 0.17 + k * 0.012, cx = x + rightX(t) * q, cz = z + rightZ(t) * q, cy = y + 5.7 + k * 0.1; for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283, b = ((i + 1) / 10) * 6.283, R = 0.2 + (k % 3) * 0.035, P = (v) => [cx + fwdX(t) * Math.cos(v) * R, cy + Math.sin(v) * R, cz + fwdZ(t) * Math.cos(v) * R]; coil.cyl(P(a), P(b), 0.022, 0.022, '#1d1d1e', 4, false); } } }
 export function wires(b, p, q, n = 9, seed = 1) { const r = rng(seed); const g = b.get('solid~', p[0], p[2]); for (let i = 0; i < n; i++) { const o = r.range(-0.6, 0.6), y0 = r.range(5.5, 7.95), sag = r.range(0.35, 1.1); let a = null; for (let k = 0; k <= 5; k++) { const t = k / 5, x = p[0] + (q[0] - p[0]) * t + o * 0.5, z = p[2] + (q[2] - p[2]) * t + o * 0.5, y = p[1] + (q[1] - p[1]) * t + y0 - sag * 4 * t * (1 - t); const c = [x, y, z], w = 0.02; if (a) { const A = [a[0] + w, a[1] + w, a[2] + w], B = [x + w, y + w, z + w], n = [0, 1, 0]; g.quad(a, c, B, A, '#161617', undefined, n); g.quad(A, B, c, a, '#161617', undefined, n); } a = c; } } }
 export function cone(b, x, y, z) { const g = b.get('solid', x, z); g.box(x, y, z, 0.36, 0.04, 0.36, '#d8501c'); g.cyl([x, y + 0.04, z], [x, y + 0.3, z], 0.13, 0.09, '#ee5a1f', 10, false); g.cyl([x, y + 0.3, z], [x, y + 0.45, z], 0.09, 0.06, '#f5f5f0', 10, false); g.cyl([x, y + 0.45, z], [x, y + 0.68, z], 0.06, 0.02, '#ee5a1f', 10); }
-export function guardrail(b, pts) { for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], g = b.get('metal', p[0], p[2]); for (const [y0, y1] of [[0.45, 0.6], [0.6, 0.76]]) g.quad([p[0], p[1] + y0, p[2]], [q[0], q[1] + y0, q[2]], [q[0], q[1] + y1, q[2]], [p[0], p[1] + y1, p[2]], y0 < 0.5 ? '#aeb6ba' : '#d5dade'), g.quad([q[0], q[1] + y0, q[2]], [p[0], p[1] + y0, p[2]], [p[0], p[1] + y1, p[2]], [q[0], q[1] + y1, q[2]], '#a9b0b4'); if (i % 2) g.box(p[0], p[1] - 0.2, p[2], 0.1, 0.95, 0.1, '#8c9498'); } }
+// Dầm tôn lượn sóng hai mặt, cọc thép và mắt phản quang. Dùng cùng một
+// tiết diện tại điểm nối để dầm không hở khi đường cua hoặc lên dốc.
+export function guardrail(b, pts) {
+  const profile = [[.45, 0], [.515, .042], [.56, .042], [.605, 0], [.65, .042], [.695, .042], [.76, 0]];
+  const sections = pts.map(([x, y, z], i) => {
+    const a = pts[Math.max(0, i - 1)], c = pts[Math.min(i + 1, pts.length - 1)];
+    const h = Math.atan2(a[0] - c[0], a[2] - c[2]);
+    const nx = Math.cos(h), nz = -Math.sin(h);
+    if (i % 2 === 0) {
+      const g = b.get('metal', x, z);
+      g.box(x, y - .3, z, .09, 1.07, .115, '#879197', { ry: h });
+      if (i % 4 === 0) {
+        g.box(x, y + .75, z, .105, .095, .07, '#303639', { ry: h });
+        for (const side of [-1, 1]) {
+          b.get('glow', x, z).box(x - side * nz * .038, y + .765, z + side * nx * .038, .075, .063, .009, '#ffb83e', { ry: h });
+        }
+      }
+    }
+    return profile.map(([height, d]) => [x + nx * d, y + height, z + nz * d]);
+  });
+  for (let i = 1; i < pts.length; ++i) {
+    const a = sections[i - 1], c = sections[i], g = b.get('metal', a[0][0], a[0][2]);
+    for (let j = 1; j < profile.length; ++j) {
+      const tint = j === 3 || j === 4 ? '#929da2' : '#c5ccd0';
+      g.quad(a[j - 1], c[j - 1], c[j], a[j], tint);
+      g.quad(c[j - 1], a[j - 1], a[j], c[j], tint);
+    }
+  }
+}

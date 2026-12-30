@@ -23,8 +23,8 @@ export function mirrorMode(pc, same) { for (const M of pc.mirrors || []) { if (!
 export function buildCockpit(pc, mirrorGeo) {
   const I = pc.inside = new THREE.Group(); pc.body.add(I); const hw = SPEC.W / 2, belt = pc.o.belt, zf = -SPEC.L / 2; pc.eye = new THREE.Vector3(EX, 1.19, 0.12);
   const add = (g, m, rs = true) => { const x = new THREE.Mesh(g.geo(), m); x.receiveShadow = rs; I.add(x); return x; };
-  const SK = pc.skins = [soft('#ffffff', 6), soft('#ffffff', 9, { roughness: 0.62 })], trimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.85 }), gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.1 }), cloth = matte(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })); pc.inMats = [...SK, cloth]; pc.inMat = { set emissiveIntensity(v) { for (const m of pc.inMats) { m.emissive.set('#2a3346'); m.emissiveIntensity = v; } } };
-  const up = new GB(), lo = new GB(), tr = new GB(), gl = new GB(), cl = new GB(), TOP = '#26282b', LOW = '#7d7468', SEAT = '#6f665b';
+  const SK = pc.skins = [soft('#ffffff', 6), soft('#ffffff', 9, { roughness: 0.62 })], trimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.85 }), gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.1 }), cloth = matte(soft('#ffffff', 5, { roughness: .91, envMapIntensity: 1, normalScale: new THREE.Vector2(.23, .23) })); pc.inMats = [...SK, cloth]; pc.inMat = { set emissiveIntensity(v) { for (const m of pc.inMats) { m.emissive.set('#2a3346'); m.emissiveIntensity = v; } } };
+  const up = new GB(), lo = new GB(), tr = new GB(), gl = new GB(), cl = new GB(), TOP = '#30343a', LOW = '#7d7468', SEAT = '#6f665b';
   // mặt táp-lô: nhô chụp đồng hồ trước người lái, uốn xuống hai đầu
   const crown = (x) => 0.882 + 0.022 * bump(x, EX, 0.27) - 0.05 * Math.abs(x / 0.8) ** 3, lip = (x) => DZ + 0.13 + 0.045 * bump(x, EX, 0.24) - 0.05 * Math.abs(x / 0.8) ** 2;
   sheet(up, (u, v) => { const x = mix(-0.82, 0.82, u), c = crown(x), l = lip(x), zb = -1.14 + 0.1 * (x / 0.8) ** 2; if (v < 0.2) { const t = v / 0.2 * Math.PI * 0.62; return [x, c - 0.028 + 0.028 * Math.sin(Math.PI / 2 - (Math.PI * 0.62 - t)), l + 0.03 * Math.cos(Math.PI / 2 - (Math.PI * 0.62 - t)) - 0.0]; } const t = (v - 0.2) / 0.8; return [x, c + 0.012 * Math.sin(t * Math.PI) - 0.035 * t * t, mix(l, zb, t)]; }, 44, 16, TOP, [3.3, 1.2]);
@@ -53,46 +53,168 @@ export function buildCockpit(pc, mirrorGeo) {
     pad(up, s * 0.35, 0.4, 1.02, 0.72, 0.18, 0.56, SEAT, { e: 0.35 }); pad(up, s * 0.35, 0.68, 1.33, 0.72, 0.58, 0.17, SEAT, { e: 0.35, tilt: 0.2 }); pad(up, s * 0.38, 0.985, 1.4, 0.27, 0.13, 0.1, SEAT, { e: 0.5 });
     cl.quad([s * 0.755, belt + 0.02, 1.26], [s * 0.735, belt + 0.03, 1.64], [s * 0.555, 1.435, 0.86], [s * 0.59, 1.425, 0.6], '#a39c8f'); cl.quad([s * 0.735, belt + 0.03, 1.64], [s * 0.65, belt + 0.03, 1.66], [s * 0.5, 1.435, 0.9], [s * 0.555, 1.435, 0.86], '#989184'); cl.cyl([s * 0.6, 1.44, 0.36], [s * 0.57, 1.43, 0.86], 0.04, 0.036, '#a39c8f', 10, false); gl.cyl([s * 0.768, belt + 0.004, 0.5], [s * 0.76, belt + 0.03, 1.3], 0.014, 0.014, '#0c0d0e', 8, false);
     // trụ A ốp nỉ: tiết diện dẹt, rộng phía dưới
-    const A = [s * 0.742, belt - 0.03, zf + 1.13], T = [s * 0.565, 1.425, zf + 1.93]; sheet(cl, (u, v) => { const a = u * Math.PI * 2, r1 = mix(0.05, 0.036, v), r2 = 0.03; return [mix(A[0], T[0], v) + Math.cos(a) * r1 * 0.75 - s * 0.006, mix(A[1], T[1], v) + 0.012 * Math.sin(v * Math.PI) + Math.sin(a) * r2 * 0.55, mix(A[2], T[2], v) + Math.sin(a) * r2 + Math.cos(a) * s * -0.012]; }, 12, 10, '#a39c8f');
+    const A = [s * 0.742, belt - 0.03, zf + 1.13], T = [s * 0.565, 1.425, zf + 1.93]; sheet(cl, (u, v) => { const a = u * Math.PI * 2, r1 = mix(0.05, 0.036, v), r2 = 0.03; return [mix(A[0], T[0], v) + Math.cos(a) * r1 * 0.75 - s * 0.006, mix(A[1], T[1], v) + 0.012 * Math.sin(v * Math.PI) + Math.sin(a) * r2 * .82, mix(A[2], T[2], v) + -Math.sin(a) * r2 * .58 - Math.cos(a) * s * .009]; }, 24, 12, '#918e88', [.18, 1]);
+    // Gioăng cao su chạy dọc hai mép trụ A.
+    for (const edge of [-1, 1]) {
+      const base = [A[0] + edge * .036, A[1], A[2] - edge * s * .009];
+      const tip = [T[0] + edge * .026, T[1], T[2] - edge * s * .009];
+      gl.cyl(base, tip, .009, .007, '#111316', 10);
+    }
     const B = [s * 0.6, 1.44, 0.36], b0 = [s * 0.75, belt, 0.42]; cl.cyl(T, B, 0.034, 0.04, '#a39c8f', 10, false); cl.cyl([s * 0.785, belt - 0.16, 0.46], B, 0.06, 0.046, '#a39c8f', 10, false); gl.cyl([s * 0.752, belt + 0.004, zf + 1.12], [s * 0.768, belt + 0.004, 0.5], 0.014, 0.014, '#0c0d0e', 8, false);
     const p = [s * 0.742, belt, zf + 1.3], q = [s * 0.745, belt, zf + 1.5], t = [s * 0.69, belt + 0.14, zf + 1.48]; gl.tri(p, q, t, '#141517'); gl.cyl([s * 0.72, 0.965, -0.73], [s * 0.84, 0.985, -0.79], 0.022, 0.028, '#141517', 10, false); (pc.side ||= []).push([A, T, B, b0]); }
   // trần, tấm che nắng, giá gương
-  sheet(cl, (u, v) => { const x = mix(-0.6, 0.6, u); return [x, 1.45 - 0.03 * (x / 0.6) ** 2 - 0.012 * (1 - v), mix(zf + 1.9, 0.9, v)]; }, 12, 6, '#b8b2a5'); for (const x of [-0.33, 0.33]) pad(cl, x, 1.408, zf + 2.05, 0.4, 0.018, 0.15, '#aca698', { e: 0.3 }); gl.cyl([0.06, 1.41, -0.43], [0.06, 1.345, -0.485], 0.012, 0.012, '#141517', 8, false);
+  sheet(cl, (u, v) => { const x = mix(-0.6, 0.6, u); return [x, 1.45 - 0.03 * (x / 0.6) ** 2 - 0.012 * (1 - v), mix(zf + 1.9, 0.9, v)]; }, 12, 6, '#b8b2a5'); for (const x of [-0.33, 0.33]) pad(cl, x, 1.408, zf + 2.05, 0.4, 0.018, 0.15, '#aca698', { e: 0.3 });
+  // Nối trần với mép kính cong, kể cả khi nhìn xiên hoặc ở màn hình hẹp.
+  sheet(cl, (u, v) => {
+    const t = 2 * u - 1;
+    return [t * mix(.566, .6, v), mix(1.438 - .02 * t * t, 1.438 - .03 * t * t, v),
+      mix(zf + 1.92 - .1 * (1 - t * t), zf + 1.92, v)];
+  }, 28, 2, '#4b4945');
+  // Đế dán trên kính và khớp sau gương chiếu hậu.
+  pad(gl, .047, 1.398, -.46, .071, .026, .065, '#16191e', { tilt: -.57 });
+  gl.cyl([.047, 1.397, -.46], [.06, 1.335, -.505], .014, .011, '#1c2024', 16);
+  gl.ball(.06, 1.335, -.493, .022, .021, .016, '#111418', 16, 10);
   cl.quad([-0.82, 0.21, 1.6], [0.82, 0.21, 1.6], [0.82, 0.21, -1.15], [-0.82, 0.21, -1.15], '#141516'); cl.quad([-0.82, 0.21, -1.08], [0.82, 0.21, -1.08], [0.82, 0.9, -1.08], [-0.82, 0.9, -1.08], '#0c0d0e'); // sàn, vách khoang máy
   // khung đồng hồ + màn hình giữa
-  const gy = 0.934, gz = lip(EX) + 0.012; pad(gl, EX, gy, gz - 0.012, 0.36, 0.145, 0.03, '#08090a', { e: 0.22, tilt: -0.25 }); const sx = 0.13, sy = 0.905, sz = lip(0.13) + 0.005; pad(gl, sx, sy, sz - 0.012, 0.272, 0.166, 0.016, '#0a0b0c', { e: 0.14, tilt: -0.12 });
+  const gy = 0.934, gz = lip(EX) + 0.012; pad(gl, EX, gy, gz - 0.012, 0.36, 0.145, 0.03, '#08090a', { e: 0.22, tilt: -0.25 }); const sx = 0.13, sy = 0.905, sz = lip(0.13) + 0.034; pad(gl, sx, sy, sz - 0.012, 0.272, 0.166, 0.016, '#0a0b0c', { e: 0.14, tilt: -0.12 });
+  // Chụp đồng hồ, nẹp màn hình, đường may và khe sấy dưới chân kính.
+  pad(up, EX, gy + .014, gz - .053, .394, .147, .092, '#24282e', { tilt: -.25 });
+  pad(tr, sx, sy, sz - .014, .277, .171, .013, '#84878a', { e: .16, tilt: -.12 });
+  for (const x of [-.36, .32]) {
+    for (let i = 0; i < 3; ++i) {
+      const z = -.946 + .013 * i;
+      sheet(gl, (u, v) => {
+        const X = x + (u - .5) * .41, Z = z + .006 * v + .06 * (X / .8) ** 2;
+        const t = (Z - lip(X)) / (-1.14 + .1 * (X / .8) ** 2 - lip(X));
+        return [X, crown(X) + .012 * Math.sin(t * Math.PI) - .035 * t * t + .002, Z];
+      }, 16, 1, '#0e1012');
+    }
+  }
+  const seam = (x) => [x, crown(x) + .003, lip(x) - .026];
+  for (let i = -89; i < 89; ++i) {
+    const x = i * .009;
+    if (Math.abs(x - EX) > .2 && Math.abs(x - sx) > .14)
+      tr.cyl(seam(x), seam(x + .0065), .0008, .0008, '#aca596', 5, false);
+  }
   add(up, SK[0]); add(lo, SK[1]); add(tr, trimM); add(gl, gloss); add(cl, cloth);
   const scr = (w, h, W, H, x, y, z, rx) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.position.set(x, y, z); m.rotation.x = rx; I.add(m); return [c, t]; };
   [pc.gc, pc.gt] = scr(0.338, 0.124, 576, 212, EX, gy, gz + 0.006, -0.25); [pc.nc, pc.nt] = scr(0.254, 0.148, 512, 298, sx, sy, sz - 0.0025, -0.12);
   // vô lăng 3 chấu
-  const w = pc.wheel = new THREE.Group(); w.position.set(EX, 0.885, DZ + 0.33); w.rotation.x = -0.42; const spin = pc.spin = new THREE.Group(); w.add(spin); I.add(w); const rimG = new THREE.TorusGeometry(0.183, 0.0155, 18, 72), rp = rimG.attributes.position; for (let i = 0; i < rp.count; i++) { const x = rp.getX(i), y = rp.getY(i), a = Math.atan2(y, x), k = 0.16 * (bump(a, 0.35, 0.3) + bump(a, Math.PI - 0.35, 0.3)), l = Math.hypot(x, y), q = l + (l - 0.183) * k; rp.setXYZ(i, x / l * q, y / l * q, rp.getZ(i) * (1 + k)); } rimG.computeVertexNormals(); const rn = photo('leather_n').clone(); rn.repeat.set(26, 2); rn.needsUpdate = true; spin.add(new THREE.Mesh(rimG, new THREE.MeshStandardMaterial({ color: '#1b1c1e', roughness: 0.55, normalMap: rn, normalScale: new THREE.Vector2(0.6, 0.6) })));
-  const sp = new GB(), st = new GB(), bt = new GB(); pad(sp, 0, -0.006, 0.004, 0.155, 0.125, 0.06, '#222427', { e: 0.55, seg: 32, rings: 14 }); for (const s of [-1, 1]) { sheet(sp, (u, v) => [s * mix(0.06, 0.176, u), mix(0.03, -0.022, v) + 0.012 * u, 0.004 - 0.008 * u + 0.008 * Math.sin(v * Math.PI)], 6, 5, '#1c1d20'); sheet(st, (u, v) => [s * mix(0.075, 0.172, u), mix(-0.021, -0.031, v) + 0.012 * u, 0.006 - 0.008 * u + 0.004 * Math.sin(v * Math.PI)], 6, 3, '#bfc3c8'); for (const [bx, by] of [[0.1, 0.018], [0.128, 0.02], [0.1, -0.004], [0.128, -0.002]]) pad(bt, s * bx, by, 0.013, 0.021, 0.015, 0.009, '#0f1012', { e: 0.4, seg: 12, rings: 5 }); } sheet(sp, (u, v) => [mix(-0.024, 0.024, u), mix(-0.055, -0.176, v), 0.004 - 0.01 * v + 0.006 * Math.sin(u * Math.PI)], 5, 5, '#1c1d20'); sheet(st, (u, v) => { const a = u * Math.PI * 2, r = 0.017 + 0.0022 * Math.cos(v * 6.283); return [Math.cos(a) * r * 1.25, Math.sin(a) * r * 0.85, 0.0345 + 0.002 * Math.sin(v * 6.283)]; }, 24, 6, '#d5d8dc'); pad(bt, 0, 0.184, 0.012, 0.018, 0.012, 0.012, '#c5332c', { e: 0.5, seg: 12, rings: 5 });
+  const w = pc.wheel = new THREE.Group(); w.position.set(EX, .908, DZ + .389); w.rotation.x = -0.42; const spin = pc.spin = new THREE.Group(); w.add(spin); I.add(w); const rimG = new THREE.TorusGeometry(0.183, 0.0155, 18, 72), rp = rimG.attributes.position; for (let i = 0; i < rp.count; i++) { const x = rp.getX(i), y = rp.getY(i), a = Math.atan2(y, x), k = 0.16 * (bump(a, 0.35, 0.3) + bump(a, Math.PI - 0.35, 0.3)), l = Math.hypot(x, y), q = l + (l - 0.183) * k; rp.setXYZ(i, x / l * q, y / l * q, rp.getZ(i) * (1 + k)); } rimG.computeVertexNormals(); const rn = photo('leather_n').clone(); rn.repeat.set(26, 2); rn.needsUpdate = true; const leather = new THREE.MeshStandardMaterial({ color: '#303236', roughness: .51, normalMap: rn, normalScale: new THREE.Vector2(.8, .8) });
+  pc.inMats.push(leather);
+  spin.add(new THREE.Mesh(rimG, leather));
+  // Đường chỉ đôi ở mặt trong vành vô lăng.
+  const thread = new GB();
+  const stitch = (a, b) => {
+    const r = .183 + .0158 * Math.cos(b);
+    return [Math.cos(a) * r, Math.sin(a) * r, .0158 * Math.sin(b)];
+  };
+  for (let i = 0; i < 144; i++) {
+    const a = i * Math.PI / 72;
+    for (const b of [2.18, 2.4]) thread.cyl(stitch(a, b), stitch(a + .03, b), .0006, .0006, '#908779', 4, false);
+  }
+  spin.add(new THREE.Mesh(thread.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78 })));
+  const sp = new GB(), st = new GB(), bt = new GB(); pad(sp, 0, -0.006, 0.004, 0.155, 0.125, 0.06, '#222427', { e: 0.55, seg: 32, rings: 14 }); for (const s of [-1, 1]) { sheet(sp, (u, v) => [s * mix(0.06, 0.176, u), mix(0.03, -0.022, v) + 0.012 * u, 0.004 - 0.008 * u + 0.008 * Math.sin(v * Math.PI)], 6, 5, '#1c1d20'); sheet(st, (u, v) => [s * mix(0.075, 0.172, u), mix(-0.021, -0.031, v) + 0.012 * u, 0.006 - 0.008 * u + 0.004 * Math.sin(v * Math.PI)], 6, 3, '#bfc3c8'); for (const [bx, by] of [[0.1, 0.018], [0.128, 0.02], [0.1, -0.004], [0.128, -0.002]]) pad(bt, s * bx, by, 0.013, 0.021, 0.015, 0.009, '#0f1012', { e: 0.4, seg: 12, rings: 5 }); } sheet(sp, (u, v) => [mix(-0.024, 0.024, u), mix(-0.055, -0.176, v), 0.004 - 0.01 * v + 0.006 * Math.sin(u * Math.PI)], 5, 5, '#1c1d20'); sheet(st, (u, v) => { const a = u * Math.PI * 2, r = 0.017 + 0.0022 * Math.cos(v * 6.283); return [Math.cos(a) * r * 1.25, Math.sin(a) * r * 0.85, 0.0345 + 0.002 * Math.sin(v * 6.283)]; }, 24, 6, '#d5d8dc'); for (const sign of [-1, 1]) {
+    for (const y of [.018, -.004]) {
+      st.box(sign * .1, y - .0007, .0178, .009, .0014, .0005, '#e0e7ed');
+      if (y > 0) st.box(sign * .1, y - .0045, .0178, .0014, .009, .0006, '#e0e7ed');
+      for (const d of [-1, 1]) st.cyl([sign * .125, y + .002 + d * .004, .018], [sign * .131, y + .002, .018], .00085, .00085, '#e0e7ed', 5);
+    }
+  }
   const dbl = (m) => { m.side = THREE.DoubleSide; return m; }; spin.add(new THREE.Mesh(sp.geo(), dbl(SK[1].clone())), new THREE.Mesh(st.geo(), dbl(trimM.clone())), new THREE.Mesh(bt.geo(), gloss)); spin.children.forEach((m) => (m.receiveShadow = true));
   // cần xi nhan (trái) và cần gạt mưa (phải)
   pc.stalks = [-1, 1].map((s) => { const g = new THREE.Group(), b = new GB(); b.cyl([0, 0, 0], [s * 0.13, 0.022, 0.01], 0.0085, 0.0075, '#17181a', 10); b.cyl([s * 0.13, 0.022, 0.01], [s * 0.175, 0.03, 0.013], 0.012, 0.0105, '#202226', 12); b.cyl([s * 0.142, 0.0245, 0.011], [s * 0.147, 0.0252, 0.0112], 0.0124, 0.0124, '#cfd3d7', 12); g.add(new THREE.Mesh(b.geo(), gloss)); g.position.set(EX + s * 0.045, 0.855, DZ + 0.255); I.add(g); return g; });
   // kính cửa: vệt loá nhẹ
   { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = 'rgba(120,150,155,.05)'; x.fillRect(0, 0, 128, 128); const gr = x.createLinearGradient(30, 0, 100, 0); gr.addColorStop(0, 'rgba(235,246,255,0)'); gr.addColorStop(0.5, 'rgba(235,246,255,.09)'); gr.addColorStop(1, 'rgba(235,246,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const P = [], U = []; for (const [A, T, B, b] of pc.side) { P.push(...A, ...T, ...B, ...A, ...B, ...b); U.push(0, 0, 0.45, 1, 1, 1, 0, 0, 1, 1, 1, 0); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); I.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide }))); }
   // kính lái: dải tối mép trên, giọt mưa, vùng cần gạt quét
-  const [A0, T0] = pc.side[0], [A1, T1] = pc.side[1], ws = new GB(); sheet(ws, (u, v) => { const L = A0.map((a, i) => mix(a, T0[i], v)), R = A1.map((a, i) => mix(a, T1[i], v)), q = 1 - (u * 2 - 1) ** 2; return [mix(L[0], R[0], u), mix(L[1], R[1], u) + 0.02 * q * v, mix(L[2], R[2], u) - 0.1 * q]; }, 14, 6, '#fff'); pc.wu = { t: { value: 0 }, rain: { value: 0 }, wipe: { value: 0 }, on: { value: 0 }, lite: { value: new THREE.Color(1, 1, 1) } };
-  const wsm = pc.wind = new THREE.Mesh(ws.geo(), new THREE.ShaderMaterial({ uniforms: pc.wu, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vU; uniform float t,rain,wipe,on; uniform vec3 lite;
+  const [A0, T0] = pc.side[0], [A1, T1] = pc.side[1], ws = new GB();
+  const glassPoint = (u, v) => { const L = A0.map((a, i) => mix(a, T0[i], v)), R = A1.map((a, i) => mix(a, T1[i], v)), q = 1 - (u * 2 - 1) ** 2; return [mix(L[0], R[0], u), mix(L[1], R[1], u) + 0.02 * q * v, mix(L[2], R[2], u) - 0.1 * q]; };
+  sheet(ws, glassPoint, 28, 12, '#fff'); pc.wu = { t: { value: 0 }, rain: { value: 0 }, phase: { value: 0 }, cycles: { value: 0 }, parked: { value: 0 }, lite: { value: new THREE.Color(1, 1, 1) } };
+  const wsm = pc.wind = new THREE.Mesh(ws.geo(), new THREE.ShaderMaterial({ uniforms: pc.wu, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vU; uniform float t,rain,phase,cycles,parked; uniform vec3 lite;
     vec3 h3(vec2 p){ vec3 q=vec3(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)),dot(p,vec2(419.2,371.9))); return fract(sin(q)*43758.5453); }
     // giọt đứng yên: xuất hiện rồi khô dần / bị gạt; trả về pháp tuyến giả xy và độ phủ
-    vec3 drops(vec2 uv,float n,float life){ vec2 g=uv*n,i=floor(g),f=fract(g)-.5; vec3 h=h3(i); float a=fract(t*life+h.z); vec2 o=(h.xy-.5)*.7; float r=(.05+.24*h.y*h.y)*smoothstep(0.,.06,a)*(1.-smoothstep(.6,1.,a)); vec2 d=(f-o)*vec2(1.,.86); float l=length(d); float m=smoothstep(r,r*.72,l); return vec3(d/max(r,.01),m); }
-    vec3 runs(vec2 uv){ vec2 g=uv*vec2(26.,3.2); float c=floor(g.x); vec3 h=h3(vec2(c,7.)); g.y+=t*(.25+.5*h.y)+h.x*9.; vec2 i=vec2(c,floor(g.y)); vec3 k=h3(i); if(k.z<.8) return vec3(0.); vec2 f=vec2(fract(g.x)-.5+sin(g.y*7.+k.x*6.)*.2+(h.z-.5)*.4,fract(g.y)); vec2 d=vec2(f.x*.9,(f.y-.2)*2.6); float m=smoothstep(.2,.12,length(d)); float tr=smoothstep(.09,.03,abs(f.x))*smoothstep(.2,.3,f.y)*(1.-f.y)*.22; return vec3(d*4.,max(m,tr)); }
-    void main(){ vec2 uv=vU*vec2(1.62,1.); vec4 c=vec4(.03,.07,.08,smoothstep(.86,1.,vU.y)*.42);
-      if(rain>.01){ float clean=0.; if(on>.5){ for(int k=0;k<2;k++){ vec2 q=uv-vec2(k==0?.18:.86,-.06); float an=atan(q.y,q.x), l=length(q), e=mix(.12,2.75,wipe); if(l>.12&&l<.86&&an>.08&&an<2.8) clean=max(clean,.92-.25*smoothstep(0.,1.4,abs(an-e))); } }
-        vec3 a=drops(mat2(.94,-.34,.34,.94)*uv,33.,.12),b=drops(mat2(.97,.24,-.24,.97)*uv+3.7,17.,.08),d=drops(mat2(.86,.5,-.5,.86)*uv+9.1,58.,.22),r=runs(uv); vec2 n=a.xy*a.z+b.xy*b.z+d.xy*d.z*.35+r.xy*r.z; float m=clamp(a.z+b.z+d.z*.35+r.z,0.,1.)*rain*(1.-clean); float rim=clamp(length(n),0.,1.); float up=clamp(-n.y*.6+.45,0.,1.); vec3 col=lite*mix(.16,1.05,up*up); float al=m*mix(.22,.62,rim*rim); al+=m*smoothstep(.45,.1,length(n-vec2(-.35,.45)))*.5; c=mix(c,vec4(col,al),step(.004,al)); c.a+=rain*.045*(1.-clean); }
+    vec3 drops(vec2 uv,float n,float life){ vec2 g=uv*n,i=floor(g),f=fract(g)-.5; vec3 h=h3(i); float a=fract(t*life+h.z); vec2 o=(h.xy-.5)*.7; float r=(.05+.24*h.y*h.y)*smoothstep(0.,.06,a)*(1.-smoothstep(.6,1.,a)); vec2 d=(f-o)*vec2(1.,.86); float l=length(d); float m=1.-smoothstep(.72*r,r+.0001,l); return vec3(d/max(r,.01),m); }
+    vec3 runs(vec2 uv){ vec2 g=uv*vec2(26.,3.2); float c=floor(g.x); vec3 h=h3(vec2(c,7.)); g.y+=t*(.25+.5*h.y)+h.x*9.; vec2 i=vec2(c,floor(g.y)); vec3 k=h3(i); if(k.z<.8) return vec3(0.); vec2 f=vec2(fract(g.x)-.5+sin(g.y*7.+k.x*6.)*.2+(h.z-.5)*.4,fract(g.y)); vec2 d=vec2(f.x*.9,(f.y-.2)*2.6); float m=1.-smoothstep(.12,.2,length(d)); float tr=(1.-smoothstep(.03,.09,abs(f.x)))*smoothstep(.2,.3,f.y)*(1.-f.y)*.22; return vec3(d*4.,max(m,tr)); }
+    void main(){ vec2 uv=vU*vec2(1.62,1.); float edge=min(min(vU.x,1.-vU.x)*1.62,min(vU.y,1.-vU.y));
+      float border=1.-smoothstep(.023,.029,edge);
+      vec2 tile=uv*158.;
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float dots=(1.-smoothstep(.16,.4,length(fract(tile)-.5)))*(1.-smoothstep(.025,.053,edge));
+      float tint=smoothstep(.76,.99,vU.y);
+      vec4 c=vec4(mix(lite*vec3(.26,.32,.34),vec3(.014,.046,.052),tint),.035+.28*tint);
+      float seal=max(border,dots);
+      c=mix(c,vec4(.006,.008,.01,1.),seal);
+      if(rain>.01 && seal<.99){ float clean=0.; if(cycles>0. || phase>0.){ for(int k=0;k<2;k++){ vec2 q=uv-vec2(k==0?.25:.91,.018);
+          float an=atan(q.y,q.x), l=length(q);
+          float swept=smoothstep(.08,.095,l)*(1.-smoothstep(.765,.78,l))*step(.025,an)*step(an,1.79);
+          // Mỗi chu kỳ quét hai lần, nước đọng trở lại sau lưỡi gạt.
+          float passTime=acos(clamp(1.-2.*(an-.025)/1.765,-1.,1.))/6.2831853;
+          float last=phase>=1.-passTime ? 1.-passTime : phase>=passTime ? passTime : -passTime;
+          if(cycles>0. || last>=0.) {
+            float age=(phase-last)/.72+parked;
+            clean=max(clean,swept*(.98-.98*smoothstep(0.,3.6,age*rain)));
+          } } }
+        vec3 a=drops(mat2(.94,-.34,.34,.94)*uv,33.,.12),b=drops(mat2(.97,.24,-.24,.97)*uv+3.7,17.,.08),d=drops(mat2(.86,.5,-.5,.86)*uv+9.1,58.,.22),r=runs(uv); vec2 n=a.xy*a.z+b.xy*b.z+d.xy*d.z*.35+r.xy*r.z; float m=clamp(a.z+b.z+d.z*.35+r.z,0.,1.)*rain*(1.-clean); float rim=clamp(length(n),0.,1.); float up=clamp(-n.y*.6+.45,0.,1.); vec3 col=lite*mix(.16,1.05,up*up); float al=m*mix(.22,.62,rim*rim); al+=m*(1.-smoothstep(.1,.45,length(n-vec2(-.35,.45))))*.5; c=mix(c,vec4(col,al),step(.004,al)); c.a+=rain*.045*(1.-clean); }
       gl_FragColor=c; #include <colorspace_fragment>
     }`.replace('; #include', ';\n#include') })); wsm.renderOrder = 20; I.add(wsm);
   // cần gạt nước
-  pc.wipers = [[-0.52, 0.62], [0.12, 0.58]].map(([x, len]) => { const g = new THREE.Group(), b = new GB(); b.cyl([0, 0, 0], [len * 0.55, 0.012, 0], 0.007, 0.005, '#0d0e0f', 6); b.box(len * 0.55, 0.0, 0, len * 0.9, 0.012, 0.006, '#0a0b0c', { bottom: true }); g.add(new THREE.Mesh(b.geo(), gloss)); const pv = new THREE.Group(); pv.position.set(x, belt - 0.005, zf + 1.05); const n = Math.atan2(T0[1] - A0[1], T0[2] - A0[2]); pv.rotation.x = -(Math.PI / 2 - n) ; pv.add(g); I.add(pv); return g; });
+  // Cả lưỡi và vệt quét dùng chung toạ độ kính cong. Đặt từng đoạn theo
+  // hai điểm tiếp xúc để cần gạt không xuyên vào khoang khi chạy.
+  const axis = new THREE.Vector3(1, 0, 0), bladeDir = new THREE.Vector3();
+  pc.wipers = [.25, .91].map((pivot) => {
+    const segs = [];
+    function segment(from, to, offset, radius, color) {
+      const geo = new THREE.CylinderGeometry(radius, radius, 1, 8).rotateZ(Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: .46 }));
+      I.add(mesh);
+      segs.push({ from, to, offset, mesh });
+    }
+    segment(0, .435, .013, .0065, '#23272b');
+    for (let i = 0; i < 4; i++) segment(.09 + .17 * i, .26 + .17 * i, .011, .006, '#141619');
+    segment(.375, .495, .017, .009, '#35383c');
+    const hinge = new THREE.Mesh(new THREE.SphereGeometry(.015, 12, 8), segs[0].mesh.material);
+    hinge.position.fromArray(glassPoint(pivot / 1.62, .021));
+    I.add(hinge);
+    let previous;
+    return (s) => {
+      if (s === previous) return;
+      previous = s;
+      const a = mix(.025, 1.79, s);
+      const point = (r, offset) => {
+        const p = glassPoint((pivot + r * Math.cos(a)) / 1.62, .018 + r * Math.sin(a));
+        return new THREE.Vector3(p[0], p[1] + offset * .84, p[2] - offset * .54);
+      };
+      for (const { from, to, offset, mesh } of segs) {
+        const x = point(from, offset), y = point(to, offset);
+        mesh.position.lerpVectors(x, y, .5);
+        mesh.scale.x = bladeDir.subVectors(y, x).length() + .002;
+        mesh.quaternion.setFromUnitVectors(axis, bladeDir.normalize());
+      }
+    };
+  });
   // 3 gương – ảnh phản chiếu thật
   pc.mirrors = [[-0.93, 1.03, -0.73, 0.25, 0.16, 0.36, 26, 256, 172], [0.06, 1.33, -0.46, 0.27, 0.075, 0.13, 13, 384, 106], [0.93, 1.03, -0.73, 0.25, 0.16, -0.52, 26, 256, 172]].map(([x, y, z, W, H, ry, fov, tw, th], i) => { const [rt, mat] = mirrorTarget(tw, th, true); const mesh = new THREE.Mesh(mirrorGeo(W, H, i === 1 ? 0.03 : 0.045), mat); mesh.position.set(x, y, z); mesh.rotation.y = ry; const back = new THREE.Mesh(mirrorGeo(W + 0.018, H + 0.018, i === 1 ? 0.036 : 0.052, 0.02), new THREE.MeshStandardMaterial({ color: '#141517', roughness: 0.35 })); back.position.z = -0.024; mesh.add(back); if (i !== 1) { const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), pc.hood.material); cap.rotation.x = -Math.PI / 2; cap.scale.set(W * 0.56, 0.085, H * 0.6); cap.position.z = -0.022; mesh.add(cap); } I.add(mesh); const cam = new THREE.PerspectiveCamera(fov * (i === 1 ? 0.95 : 1), tw / th, 0.3, 400); return { mesh, rt, cam, i, pos: new THREE.Vector3(i === 1 ? 0 : x * 1.02, i === 1 ? 1.32 : 1.0, i === 1 ? 1.5 : -0.55), yaw: Math.PI + [-0.14, 0, 0.14][i], pitch: i === 1 ? -0.05 : -0.075 }; });
 }
 /** chuyển động trong khoang: cần số, phanh tay, cần xi nhan, gạt mưa */
 export function animCockpit(pc, car, dt, env) {
   const k = Math.min(1, dt * 12), tg = car.auto ? { P: 0.3, R: 0.12, N: -0.02, D: -0.16, L: -0.26 }[car.sel] : car.gear === 0 ? 0 : car.gear % 2 ? 0.2 : -0.2; pc.lever.rotation.x += (-(tg || 0) - pc.lever.rotation.x) * k; pc.hbrake.rotation.x += ((car.handbrake ? 0.42 : 0) - pc.hbrake.rotation.x) * k; pc.stalks[0].rotation.z += (car.signal * -0.0 + (car.signal < 0 ? 0.2 : car.signal > 0 ? -0.2 : 0) - pc.stalks[0].rotation.z) * k; pc.stalks[1].rotation.z += ((car.wiper ? 0.16 : 0) - pc.stalks[1].rotation.z) * k;
-  pc.wt = car.wiper || (pc.wt % 1) > 0.03 ? (pc.wt || 0) + dt * 0.72 : 0; const ph = pc.wt % 1, s = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2); pc.wipers.forEach((w) => (w.rotation.z = 0.02 + s * 1.9)); const u = pc.wu; u.t.value += dt * (1 + Math.abs(car.v) * 0.03); u.rain.value = Math.min(1.6, env.now?.n.rain || 0); u.wipe.value = s; u.on.value = car.wiper ? 1 : 0; u.lite.value.copy(env.scene.fog.color).multiplyScalar(1.25);
+  const u = pc.wu;
+  if (pc.driver !== car) {
+    pc.driver = car;
+    u.phase.value = u.cycles.value = u.parked.value = 0;
+  }
+  if (car.wiper || u.phase.value > 0) {
+    const next = u.phase.value + dt * .72;
+    if (next >= 1) u.cycles.value = 1;
+    u.phase.value = !car.wiper && next >= 1 ? 0 : next % 1;
+    u.parked.value = 0;
+  } else if (u.cycles.value) {
+    u.parked.value += dt;
+    if (u.parked.value > 4) u.cycles.value = 0;
+  }
+  const sweep = .5 - .5 * Math.cos(u.phase.value * Math.PI * 2);
+  pc.wipers.forEach((move) => move(sweep));
+  u.t.value += dt * (1 + Math.abs(car.v) * 0.03); u.rain.value = Math.min(1.6, env.now?.n.rain || 0); u.lite.value.copy(env.scene.fog.color).multiplyScalar(1.25);
 }
 /** cụm đồng hồ số */
 export function drawCluster(pc, car, blink, limit) {

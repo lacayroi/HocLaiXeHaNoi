@@ -23,7 +23,9 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 c=mix(hor,mid,smoot
  c+=sc*(pow(s,8.)*.16+pow(s,60.)*.3)*(1.-cloud*.75)*(1.-night*.7); c+=sc*smoothstep(.9994,.9998,s)*6.*(1.-step(.94,cloud))*(1.-night*.75);
  if(useP>.5){ float v=.5+asin(clamp(d.y,-1.,1.))/3.14159265; float az=atan(d.z,d.x)/6.2831853+.5, pv=clamp((v-.4921875)/.5078125,0.,1.); vec3 P=textureLod(pano,vec2(fract(az+rot),pv),0.).rgb; if(mixP>.001) P=mix(P,textureLod(pano2,vec2(fract(az+rot2),pv),0.).rgb,mixP); c=mix(hor,P*vec3(1.02,1.09,1.09),smoothstep(.004+.2*thk,.13+.8*thk,d.y)); }
  else if(d.y>.012){ vec2 p=d.xz/(d.y+.11)*1.15+t*.004; float f=fb(p),g=fb(p+sun.xz*.16); float m=smoothstep(.72-cloud*.42,1.02-cloud*.4,f*1.18); vec3 lit=mix(hor*1.02+sc*.12,mid*.72,clamp((g-f)*2.5+.45+f*.35,0.,1.)); lit=mix(lit,lit*.12+vec3(.012,.015,.03),night); c=mix(c,lit,m*smoothstep(.012,.16,d.y)*.92);
-  if(night>.5){ vec2 q=floor(d.xz/(d.y+.3)*170.); float st=step(.9975,h(q)); c+=st*(1.-m)*h(q+3.)*.8*smoothstep(.05,.4,d.y); } }
+  if(night>.5){ vec2 cell=d.xz/(d.y+.3)*170., q=floor(cell);
+    float st=step(.9975,h(q))*(1.-smoothstep(.04,.29,length(fract(cell)-.5)));
+    c+=st*(1.-m)*h(q+3.)*.52*smoothstep(.05,.4,d.y); } }
  c+=fl*vec3(.55,.6,.75)*(.35+.65*smoothstep(.0,.5,d.y)); c=mix(c,vec3(dot(c,vec3(.3,.55,.15))),gray); gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`;
